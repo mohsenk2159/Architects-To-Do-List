@@ -18,6 +18,23 @@ const BIND = process.env.ARCHOFFICE_BIND === "lan" ? "lan" : "loopback";
 const HOST = BIND === "lan" ? "0.0.0.0" : "127.0.0.1";
 const PORT = Number(process.env.PORT || 4174);
 if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) throw new Error("Invalid PORT");
+const TRUST_PROXY = process.env.ARCHOFFICE_TRUST_PROXY === "1";
+const PUBLIC_ORIGINS = (() => {
+  const raw = String(process.env.ARCHOFFICE_PUBLIC_ORIGINS || "").trim();
+  const set = new Set();
+  if (!raw) return set;
+  for (const token of raw.split(",")) {
+    const trimmed = token.trim();
+    if (!trimmed) continue;
+    let parsed;
+    try { parsed = new URL(trimmed); } catch { throw new Error("Invalid ARCHOFFICE_PUBLIC_ORIGINS entry"); }
+    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || (parsed.pathname && parsed.pathname !== "/") || parsed.search || parsed.hash) {
+      throw new Error("Invalid ARCHOFFICE_PUBLIC_ORIGINS entry");
+    }
+    set.add(parsed.origin);
+  }
+  return set;
+})();
 const dataDir = path.resolve(process.env.ARCHOFFICE_DATA_DIR || path.join(__dirname, "../../work/archoffice-runtime"));
 const fileDir = path.join(dataDir, "files");
 const setupStatusPath = path.join(dataDir, "setup-status.json");
@@ -306,8 +323,12 @@ function revokeSessions(userId,preserveToken){afterCommit(()=>{for(const [token,
 function userSecurity(userId,create=false){let security=db.security.users[userId];if(!security&&create)security=db.security.users[userId]={recoveryCodes:[],recoveryCodesGeneratedAt:null,credentialVersion:0,temporaryReset:null};return security;}
 function invalidateTemporary(userId){const security=userSecurity(userId);if(security){security.temporaryReset=null;security.credentialVersion=(Number(security.credentialVersion)||0)+1;}}
 function accountStatus(user){const security=userSecurity(user.id),key=db.security.emergencyKey;return{login:user.login||"",recoveryCodesRemaining:(security?.recoveryCodes||[]).filter(code=>!code.usedAt).length,recoveryCodesGeneratedAt:security?.recoveryCodesGeneratedAt||null,...(isOwner(user)?{hasEmergencyKey:!!(key?.hash&&!key.usedAt&&key.ownerId===user.id),emergencyKeyGeneratedAt:key?.generatedAt||null}:{})};}
-function peer(req){return req.socket.remoteAddress||"unknown";}
-function isLoopbackPeer(req){const address=peer(req).toLowerCase();return address==="::1"||address.startsWith("127.")||address.startsWith("::ffff:127.");}
+function isRawLoopbackAddress(address){const normalized=String(address||"").toLowerCase();return normalized==="::1"||normalized.startsWith("127.")||normalized.startsWith("::ffff:127.");}
+function forwardedIp(req){const raw=typeof req.headers["x-forwarded-for"]==="string"?req.headers["x-forwarded-for"]:"";const candidates=raw.split(",").map(item=>item.trim()).filter(Boolean);const candidate=candidates.length?candidates[candidates.length-1]:"";return candidate&&net.isIP(candidate)?candidate:"";}
+function peer(req){const raw=req.socket.remoteAddress||"unknown";if(TRUST_PROXY&&isRawLoopbackAddress(raw)){const proxied=forwardedIp(req);if(proxied)return proxied;}return raw;}
+function isLoopbackPeer(req){if(!isRawLoopbackAddress(req.socket.remoteAddress))return false;if(TRUST_PROXY&&typeof req.headers["x-forwarded-for"]==="string"&&req.headers["x-forwarded-for"].trim()){const proxied=forwardedIp(req);return !!proxied&&isRawLoopbackAddress(proxied);}return true;}
+function isHttpsProxyRequest(req){return TRUST_PROXY&&isRawLoopbackAddress(req.socket.remoteAddress)&&String(req.headers["x-forwarded-proto"]||"").split(",")[0].trim().toLowerCase()==="https";}
+function sessionCookieAttributes(req){return "HttpOnly; SameSite=Strict; Path=/"+(isHttpsProxyRequest(req)?"; Secure":"");}
 function securityRateKeys(kind,account,req){return[`${kind}:account:${account}`,`${kind}:ip:${peer(req)}`];}
 function checkSecurityRate(keys){const stamp=Date.now();for(let i=0;i<keys.length;i++){const record=securityAttempts.get(keys[i]);if(record&&record.startedAt>stamp-SECURITY_WINDOW&&record.failures>=(i===0?8:40))fail(429,"تلاش‌های ناموفق زیاد است؛ ۱۵ دقیقه بعد دوباره امتحان کنید.","SECURITY_RATE_LIMIT");}}
 function failSecurityRate(keys){const stamp=Date.now();if(securityAttempts.size>10000)for(const [key,entry]of securityAttempts)if(entry.startedAt<=stamp-SECURITY_WINDOW)securityAttempts.delete(key);for(const key of keys){const entry=securityAttempts.get(key);if(entry&&entry.startedAt>stamp-SECURITY_WINDOW)entry.failures++;else securityAttempts.set(key,{startedAt:stamp,failures:1});}}
@@ -338,14 +359,14 @@ async function resetRecoveredPassword(req,input){
 const MAX_SESSIONS=2000,MAX_SESSIONS_PER_USER=8;
 function pruneSessions(stamp=Date.now()){for(const[token,row]of sessions)if(row.expiresAt<=stamp)sessions.delete(token);}
 const sessionCleanupTimer=setInterval(()=>pruneSessions(),60_000);sessionCleanupTimer.unref();
-function newSession(user, res) {
+function newSession(user, req, res) {
   pruneSessions();
   const active=[...sessions].filter(([,row])=>row.userId===user.id);
   while(active.length>=MAX_SESSIONS_PER_USER){const[oldest]=active.shift();sessions.delete(oldest);}
   while(sessions.size>=MAX_SESSIONS){const oldest=sessions.keys().next();if(oldest.done)break;sessions.delete(oldest.value);}
   const token = crypto.randomBytes(32).toString("hex"), csrf = crypto.randomBytes(32).toString("hex");
   sessions.set(token, { userId: user.id, csrf, expiresAt: Date.now() + 12 * 3600e3 });
-  res.setHeader("Set-Cookie", `${SESSION_COOKIE_NAME}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200`);
+  res.setHeader("Set-Cookie", `${SESSION_COOKIE_NAME}=${token}; ${sessionCookieAttributes(req)}; Max-Age=43200`);
   return { setupRequired: false, officeName:db.office.name, user: safeEmployee(user, false, true), csrfToken: csrf };
 }
 function cookieToken(req) { const prefix=SESSION_COOKIE_NAME+"="; return (req.headers.cookie || "").split(";").map(v => v.trim()).find(v => v.startsWith(prefix))?.slice(prefix.length) || ""; }
@@ -871,7 +892,11 @@ function publicMotion(verifyHeader=false){
 function allowedHosts(port){
   const hosts=new Set([`127.0.0.1:${port}`,`localhost:${port}`]);
   if(BIND==="lan") for(const entries of Object.values(os.networkInterfaces())) for(const entry of entries||[]) if(entry&&entry.address&&net.isIP(entry.address)===4) hosts.add(`${entry.address}:${port}`);
+  for(const origin of PUBLIC_ORIGINS) hosts.add(new URL(origin).host);
   return hosts;
+}
+function isAllowedOrigin(allowed,origin){
+  return PUBLIC_ORIGINS.has(origin)||[...allowed].some(h=>origin===`http://${h}`);
 }
 function isPrivateIPv4(address){
   const octets=address.split(".").map(Number);if(octets.length!==4||octets.some(value=>!Number.isInteger(value)||value<0||value>255))return false;
@@ -911,9 +936,9 @@ const server=http.createServer(async(req,res)=>{
   let url;
   try {
     const host=req.headers.host||""; const address=server.address();const allowed=allowedHosts(address?.port);assert(allowed.has(host),"Host مجاز نیست.",403);
-    if(req.headers.origin) assert([...allowed].some(h=>req.headers.origin===`http://${h}`),"مبدأ درخواست مجاز نیست.",403);
+    if(req.headers.origin) assert(isAllowedOrigin(allowed,req.headers.origin),"مبدأ درخواست مجاز نیست.",403);
     if(!["GET","HEAD"].includes(req.method)&&req.headers["sec-fetch-site"]==="cross-site")fail(403,"مبدأ درخواست مجاز نیست.");
-    url=new URL(req.url,`http://${host}`);const parts=url.pathname.split("/").filter(Boolean);
+    url=new URL(req.url,`${isHttpsProxyRequest(req)?"https":"http"}://${host}`);const parts=url.pathname.split("/").filter(Boolean);
     if(url.pathname==="/favicon.ico") {res.writeHead(204);return res.end();}
     if(url.pathname==="/api/health"&&req.method==="GET") return json(res,200,{ok:true,application:db.office.name||"Office workspace",mode:"local-persistent",bind:BIND,version:require("./package.json").version});
     if(url.pathname==="/api/branding"&&req.method==="GET"){const logo=publicLogo(),motion=publicMotion(false);return json(res,200,{officeName:db.office.name||"",logoUrl:logo?`/api/branding/logo?v=${encodeURIComponent(logo.file.id+"-"+logo.file.version)}`:"",motionUrl:motion?`/api/branding/motion?v=${encodeURIComponent(motion.file.id+"-"+motion.file.version)}`:"",motionMime:motion?.file.mime||"",calendar:["persian","gregory"].includes(db.office.calendar)?db.office.calendar:"persian",timezone:typeof db.office.timezone==="string"?db.office.timezone:"Asia/Tehran",loginMotion:normalizeLoginMotion(db.office.loginMotion)});}
@@ -964,7 +989,7 @@ const server=http.createServer(async(req,res)=>{
         str(input.officeName,"نام دفتر",true,160);str(input.name,"نام مدیر",true,160);
         const u={id:id(),name:input.name,title:"مدیر دفتر",role:"OWNER",financeAccess:true,login:loginName(input.login),passwordHash:await passwordHash(input.password),active:true,capacityHours:8,version:1,createdAt:now(),updatedAt:now()};
         db.office.name=input.officeName;db.employees.push(u);db.security.setupToken=null;db.security.setupCompletedAt=now();audit(u,"setup","office","office",null,{name:input.officeName});afterCommit(()=>{if(sidecar){try{const current=readInstallerSetupSeed();if(current?.hash===sidecar.hash&&current.expiresAt===sidecar.expiresAt)fs.unlinkSync(setupSeedPath);}catch{}}reliability.automatic();});return u;
-      });return json(res,201,newSession(user,res));
+      });return json(res,201,newSession(user,req,res));
     }
     if(url.pathname==="/api/login"&&req.method==="POST") {
       const startedAt=monotonicMs();
@@ -988,7 +1013,7 @@ const server=http.createServer(async(req,res)=>{
         fail(401,genericFailure,"UNAUTHENTICATED");
       }
       loginRate.success(key);
-      const session=newSession(u,res);
+      const session=newSession(u,req,res);
       await finishLoginResponse(startedAt);
       return json(res,200,session);
     }
@@ -1118,7 +1143,7 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==="/api/account/security"&&req.method==="GET")return json(res,200,accountStatus(u));
     const securityWrites={"/api/account/recovery-codes":generateUserCodes,"/api/account/password":updateOwnPassword,"/api/account/emergency-key":generateEmergencyKey,"/api/account/reset-tokens":issueTemporaryCode};
     if(Object.hasOwn(securityWrites,url.pathname)&&req.method==="POST"){const input=await readBody(req,4096);return json(res,200,await authenticatedWrite(req,current=>securityWrites[url.pathname](req,current,input)));}
-    if(url.pathname==="/api/logout"&&req.method==="POST") {chat.disconnectSession(cookieToken(req));sessions.delete(cookieToken(req));res.setHeader("Set-Cookie",`${SESSION_COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);return json(res,200,{ok:true});}
+    if(url.pathname==="/api/logout"&&req.method==="POST") {chat.disconnectSession(cookieToken(req));sessions.delete(cookieToken(req));res.setHeader("Set-Cookie",`${SESSION_COOKIE_NAME}=; ${sessionCookieAttributes(req)}; Max-Age=0`);return json(res,200,{ok:true});}
     if(url.pathname==="/api/data"&&req.method==="GET")return json(res,200,dataFor(u));
     if(url.pathname==="/api/office"&&req.method==="PATCH") {const input=await readBody(req,Math.ceil(fileSecurity.MAX_MOTION_FILE_BYTES*4/3)+1024*1024);return json(res,200,await authenticatedWrite(req,current=>validateOffice(input,current)));}
     if(url.pathname==="/api/projects-bundle"&&req.method==="POST") {
@@ -1163,4 +1188,4 @@ const server=http.createServer(async(req,res)=>{
 });
 server.requestTimeout=30000;server.headersTimeout=15000;server.keepAliveTimeout=5000;
 server.on("error",e=>{console.error(e.message);process.exitCode=1;releaseLock();});
-server.listen(PORT,HOST,()=>{reliability.automatic();maintainChat();const port=server.address().port;console.log(JSON.stringify({url:`http://127.0.0.1:${port}`,bind:BIND,lanUrls:BIND==="lan"?[...allowedHosts(port)].filter(h=>!h.startsWith("127.")&&!h.startsWith("localhost")).map(h=>`http://${h}`):[],pid:process.pid,dataDir,type:"local-persistent",setupRequired:!db.employees.some(e=>e.role==="OWNER"&&e.passwordHash),setupAvailable:!!(!db.security.setupCompletedAt&&db.security.setupToken?.hash&&Date.parse(db.security.setupToken.expiresAt)>Date.now())}));});
+server.listen(PORT,HOST,()=>{reliability.automatic();maintainChat();const port=server.address().port;console.log(JSON.stringify({url:`http://127.0.0.1:${port}`,bind:BIND,lanUrls:BIND==="lan"?[...allowedHosts(port)].filter(h=>!h.startsWith("127.")&&!h.startsWith("localhost")&&!PUBLIC_ORIGINS.has("http://"+h)&&!PUBLIC_ORIGINS.has("https://"+h)).map(h=>`http://${h}`):[],...(PUBLIC_ORIGINS.size?{publicUrls:[...PUBLIC_ORIGINS]}:{}),pid:process.pid,dataDir,type:"local-persistent",setupRequired:!db.employees.some(e=>e.role==="OWNER"&&e.passwordHash),setupAvailable:!!(!db.security.setupCompletedAt&&db.security.setupToken?.hash&&Date.parse(db.security.setupToken.expiresAt)>Date.now())}));});

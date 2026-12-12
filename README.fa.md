@@ -31,6 +31,23 @@ Get-FileHash .\Architects-To-Do-List-Setup-1.8.5-updated-x64.exe -Algorithm SHA2
 
 ---
 
+## نصب روی سرور لینوکس با ترمینال (`linux-x64`)
+
+نصب‌کننده آفلاین و تک‌فایلی لینوکس ۶۴ بیتی (همراه با Node.js `v24.20.0` داخلی و بدون نیاز به نصب پیش‌نیاز روی سرور) از همان صفحه [**GitHub Releases**](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated) قابل دریافت است:
+
+- **نصب‌کننده خوداستخراج ترمینالی:** `Architects-To-Do-List-Setup-1.8.5-linux-x64.run` (`47,253,776` بایت — SHA-256: `f6983561cc6017557becddd557ca6bf8a0853d2509e08fe37a5b046c89bd3768`)
+- **آرشیو قابل استخراج دستی:** `Architects-To-Do-List-1.8.5-linux-x64.tar.gz` (`47,252,879` بایت — SHA-256: `504909e718355c26f59922ef319b45b723aa4dba73514d86ee30ff82472f464a`)
+
+```bash
+curl -fsSLO https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run
+chmod +x Architects-To-Do-List-Setup-1.8.5-linux-x64.run
+sudo ./Architects-To-Do-List-Setup-1.8.5-linux-x64.run
+```
+
+ویزارد ترمینالی لینوکس دقیقاً همان امکانات و امنیت نسخه ویندوز را پیاده می‌کند: انتخاب مسیر نصب (`/opt/archoffice`) و پوشه جداگانه داده‌ها (`/var/lib/archoffice`)، پورت، اتصال `loopback`/`lan`، تنظیم اختیاری دامنه و Reverse Proxy، صدور و تأیید کد یک‌بارمصرف ۳۰ دقیقه‌ای راه‌اندازی مدیر (به‌علاوه امکان ساخت مدیر مستقیم در ترمینال)، سرویس خودکار `systemd` (`archoffice.service`)، دستور مدیریت `archoffice status|start|stop|restart|logs|url|uninstall` و حفظ کامل داده‌ها هنگام ارتقا و حذف. جزئیات کامل و تنظیمات Nginx/SSH در [راهنمای سرور لینوکس](docs/27-linux-server-install.fa.md) آمده است.
+
+---
+
 ## قابلیت‌های کلیدی
 
 - **نسخه ۱٫۵ (حفظ سوابق، بدهی و صفحه ورود):** حذف مشتری، پروژه یا کارمند سوابق کاری و مالی مرتبط را از بین نمی‌برد؛ مشتری دارای پروژه فعال یا متوقف‌شده قابل حذف نیست. هزینه‌های ثبت‌شده فقط به بدهی کارفرما افزوده می‌شوند و دریافت‌ها و مراحل پرداخت از سقف بدهی عبور نمی‌کنند. سقف تصویر پروفایل ۵ مگابایت است و صفحه ورود دارای انتخابگر فارسی/English، لوگوی دفتر و پویانمایی آفلاین با قابلیت جابه‌جایی متون و رسانه سفارشی تا ۲۰ مگابایت (با استریم `Range 206`) است. [رفتار و فرمول‌های نسخه ۱٫۵](docs/14-v1.5-preservation-debt-login.fa.md).
@@ -53,7 +70,7 @@ npm start
 سپس برنامه را در **http://127.0.0.1:4174** باز کنید (در اولین راه‌اندازی خام، صدور `setup-status.json` یا اجرای نصب‌کننده ویندوز لازم است).
 
 - **مسیر پیش‌فرض داده‌ها:** پوشه `work/archoffice-runtime` (یا مسیر تعیین‌شده با `ARCHOFFICE_DATA_DIR`): شامل پایگاه‌داده `office.db` (`node:sqlite` WAL با انتقال خودکار از `state.json` نسخه‌های قبل)، `setup-status.json`، پوشه `files/`، `backups/` و قفل `writer.lock`.
-- **متغیرهای محیطی:** `PORT` (پیش‌فرض `4174`)، `ARCHOFFICE_BIND` (`loopback` یا `lan`) و `ARCHOFFICE_DATA_DIR`.
+- **متغیرهای محیطی:** `PORT` (پیش‌فرض `4174`)، `ARCHOFFICE_BIND` (`loopback` یا `lan`)، `ARCHOFFICE_DATA_DIR` و تنظیمات اختیاری Reverse Proxy شامل `ARCHOFFICE_PUBLIC_ORIGINS` و `ARCHOFFICE_TRUST_PROXY=1`.
 
 ---
 

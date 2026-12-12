@@ -1,0 +1,40 @@
+#!/usr/bin/env sh
+set -eu
+
+SCRIPT="$0"
+while [ -L "$SCRIPT" ]; do
+  TARGET="$(readlink "$SCRIPT")"
+  case "$TARGET" in
+    /*) SCRIPT="$TARGET" ;;
+    *) SCRIPT="$(dirname -- "$SCRIPT")/$TARGET" ;;
+  esac
+done
+
+BIN_DIR="$(CDPATH= cd -- "$(dirname -- "$SCRIPT")" && pwd)"
+INSTALL_DIR="$(CDPATH= cd -- "$BIN_DIR/.." && pwd)"
+CURRENT_JSON="$INSTALL_DIR/current.json"
+
+if [ ! -f "$CURRENT_JSON" ]; then
+  echo "Error: No active release metadata found at $CURRENT_JSON" >&2
+  exit 1
+fi
+
+REL_PATH="$(sed -n 's/.*"relativePath"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CURRENT_JSON" | head -n 1)"
+case "$REL_PATH" in
+  versions/*) ;;
+  *)
+    echo "Error: Invalid active release path in $CURRENT_JSON" >&2
+    exit 1
+    ;;
+esac
+
+RELEASE_DIR="$INSTALL_DIR/$REL_PATH"
+NODE_BIN="$RELEASE_DIR/runtime/node"
+CTL_JS="$RELEASE_DIR/bin/archoffice-installer.cjs"
+
+if [ ! -x "$NODE_BIN" ] || [ ! -f "$CTL_JS" ]; then
+  echo "Error: Corrupted release at $RELEASE_DIR" >&2
+  exit 1
+fi
+
+exec "$NODE_BIN" "$CTL_JS" ctl --install-dir "$INSTALL_DIR" "$@"

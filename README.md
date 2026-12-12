@@ -31,6 +31,23 @@ During installation, you choose the installation directory, server port, and opt
 
 ---
 
+## Linux Server Terminal Installation (`linux-x64`)
+
+A self-contained Linux x64 offline installer with bundled Node.js `v24.20.0` (`node:sqlite` WAL enabled) is available on the same [**GitHub Release**](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated) — no system Node.js or npm required on the target server:
+
+- **Self-Extracting Terminal Installer:** `Architects-To-Do-List-Setup-1.8.5-linux-x64.run` (`47,253,776` bytes / SHA-256: `f6983561cc6017557becddd557ca6bf8a0853d2509e08fe37a5b046c89bd3768`)
+- **Extractable Archive:** `Architects-To-Do-List-1.8.5-linux-x64.tar.gz` (`47,252,879` bytes / SHA-256: `504909e718355c26f59922ef319b45b723aa4dba73514d86ee30ff82472f464a`)
+
+```bash
+curl -fsSLO https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run
+chmod +x Architects-To-Do-List-Setup-1.8.5-linux-x64.run
+sudo ./Architects-To-Do-List-Setup-1.8.5-linux-x64.run
+```
+
+The interactive terminal wizard provides exact feature parity with Windows Setup: custom installation and separated office data paths (`/opt/archoffice` and `/var/lib/archoffice`), port (`1024–65535`), `loopback` vs `lan` binding, optional `ARCHOFFICE_PUBLIC_ORIGINS` / `ARCHOFFICE_TRUST_PROXY` for Nginx/Caddy HTTPS reverse proxies, one-time 30-minute Setup Token issuance (plus optional headless terminal owner creation), `systemd` (`archoffice.service`) with a dedicated unprivileged user, `archoffice` CLI (`start|stop|restart|status|logs|url|uninstall`), and data-preserving upgrades/uninstallation. See [`docs/27-linux-server-install.fa.md`](docs/27-linux-server-install.fa.md).
+
+---
+
 ## Key Capabilities
 
 ### Workspace, Scheduling & Team Roles
@@ -79,6 +96,8 @@ npm start
 | `PORT` | `4174` | HTTP listening port (`0` for ephemeral port) |
 | `ARCHOFFICE_BIND` | `loopback` | `loopback` (`127.0.0.1`) or `lan` (`0.0.0.0`) |
 | `ARCHOFFICE_DATA_DIR` | `../../work/archoffice-runtime` | Directory storing `office.db`, `setup-status.json`, `files/`, `backups/` |
+| `ARCHOFFICE_PUBLIC_ORIGINS` | *(empty)* | Optional comma-separated public `http://`/`https://` origins (for Nginx/Caddy reverse proxies) |
+| `ARCHOFFICE_TRUST_PROXY` | `0` | Set to `1` only behind a local loopback TLS proxy to honor `X-Forwarded-Proto` (`Secure` cookies) & `X-Forwarded-For` |
 
 *(Note: A fresh empty `ARCHOFFICE_DATA_DIR` requires a valid setup token written in `setup-status.json` matching the Windows installer / setup fixture flow.)*
 

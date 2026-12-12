@@ -1,0 +1,5 @@
+*.sh text eol=lf
+*.run text eol=lf
+*.service text eol=lf
+linux/*.cjs text eol=lf
+linux/archoffice text eol=lf
