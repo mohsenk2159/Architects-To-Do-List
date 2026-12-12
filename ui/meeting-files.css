@@ -1,0 +1,15 @@
+/* Scoped, compact attachment presentation within a meeting only. */
+.meeting-files-cell{min-width:260px;max-width:390px;vertical-align:top;white-space:normal}
+.meeting-file-list{list-style:none;margin:0;padding:0;display:grid;gap:12px;max-width:100%;white-space:normal}
+.meeting-file-item{display:grid;gap:8px;min-width:0;padding-block:2px 12px;border-bottom:1px solid var(--line)}
+.meeting-file-item:last-child{padding-bottom:0;border-bottom:0}
+.meeting-file-details{min-width:0}
+.meeting-file-name{display:block;font-size:14px;font-weight:600;line-height:1.7;white-space:normal;overflow-wrap:anywhere}
+.meeting-file-description{margin:3px 0 0;color:var(--muted);font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.meeting-file-item .inline-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.meeting-file-item .button{font-size:13px;min-height:34px;padding:4px 10px;white-space:nowrap}
+.meeting-files-section{margin-top:18px;min-width:0}
+.meeting-files-section>h3{margin:0 0 12px;font-size:14px}
+.meeting-files-section .meeting-file-item{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+.meeting-files-empty{margin:0;white-space:normal}
+@media(max-width:760px){.meeting-files-cell{min-width:230px;max-width:300px}.meeting-files-section .meeting-file-item{grid-template-columns:minmax(0,1fr);gap:8px}.meeting-file-item .button{min-height:36px}}

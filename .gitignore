@@ -1,0 +1,21 @@
+node_modules/
+generated/
+work/
+releases/
+verification/*.png
+verification/*.json
+verification/*.log
+verification/browser-profile/
+verification/audit-*/
+office.db*
+state.json*
+setup-status.json
+writer.lock*
+.env
+*.log
+
+# Publisher private material never belongs in source control or installations.
+*private*.pem
+*passphrase*.txt
+Developer-About-Private/
+*.key

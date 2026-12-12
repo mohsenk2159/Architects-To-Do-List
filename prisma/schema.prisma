@@ -1,0 +1,1305 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  PM
+  ARCHITECT
+  DRAFTER
+  ENGINEER
+  SUPERVISOR
+  FINANCE
+  MEMBER
+  CLIENT
+}
+enum DocumentVisibility {
+  PROJECT
+  MANAGERS
+  SELECTED
+}
+enum DocumentReviewStatus {
+  DRAFT
+  APPROVED
+  REJECTED
+}
+enum FinancialPeriodStatus {
+  CLOSED
+  REOPENED
+}
+enum ChangeRequestStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+enum WorkTimerStatus {
+  RUNNING
+  STOPPED
+  CANCELLED
+}
+enum DesignIssueStatus {
+  OPEN
+  RESOLVED
+}
+enum DesignIndexStatus {
+  QUEUED
+  RUNNING
+  READY
+  EMPTY
+  UNAVAILABLE
+  UNSUPPORTED
+  FAILED
+}
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+enum DeploymentMode {
+  CLOUD
+  PRIVATE
+  HYBRID
+}
+enum ProjectStatus {
+  DRAFT
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+enum ProjectRole {
+  PM
+  MEMBER
+}
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CANCELLED
+}
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+enum ScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  FAILED
+}
+enum DocumentAccess {
+  PROJECT
+  CONTRACT
+  FINANCE
+}
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  VOID
+}
+enum PaymentKind {
+  RECEIPT
+  REVERSAL
+}
+enum TimeEntryStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+enum JobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+enum UploadStatus {
+  INITIATED
+  FINALIZED
+  EXPIRED
+  FAILED
+}
+enum ChatPresenceStatus {
+  ONLINE
+  BUSY
+  DND
+  AWAY
+  OFFLINE
+}
+enum ChatAttachmentKind {
+  FILE
+  VOICE
+}
+
+model Tenant {
+  id                    String         @id @default(uuid()) @db.Uuid
+  slug                  String         @unique @db.VarChar(80)
+  name                  String         @db.VarChar(160)
+  locale                String         @default("fa") @db.VarChar(20)
+  timezone              String         @default("Asia/Tehran") @db.VarChar(80)
+  defaultCurrency       String         @default("IRR") @db.Char(3)
+  deploymentMode        DeploymentMode @default(HYBRID)
+  primaryDeploymentId   String         @db.Uuid
+  authorityEpoch        Int            @default(1)
+  maintenanceReadOnly   Boolean        @default(false)
+  allowCloudHeartbeat   Boolean        @default(false)
+  storageQuotaBytes     BigInt         @default(107374182400)
+  auditRetentionDays    Int            @default(365)
+  backupRetentionDays   Int            @default(30)
+  calendar              String         @default("persian") @db.VarChar(20)
+  workdayHours          Float          @default(8)
+  workdays              Int[]          @default([6, 0, 1, 2, 3])
+  logoFileId            String?        @db.Uuid
+  letterheadFileId      String?        @db.Uuid
+  loginMotion           Json?
+  version               Int            @default(1)
+  createdAt             DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime       @updatedAt @db.Timestamptz(3)
+  users                 User[]
+  invitations           Invitation[]
+  clients               Client[]
+  projects              Project[]
+  auditEvents           AuditEvent[]
+  outboxEvents          OutboxEvent[]
+  deploymentStatuses    DeploymentStatus[]
+  counters              NumberCounter[]
+  chatSettings          ChatSettings?
+  chatAccess            ChatAccess[]
+  chatPresences         ChatPresence[]
+  chatMessages          ChatMessage[]
+  chatAttachments       ChatAttachment[]
+  workOrders            WorkOrder[]
+  documentReviews       DocumentReview[]
+  trashEntries          TrashEntry[]
+  financialPeriods      FinancialPeriod[]
+  financialAudits       FinancialAuditEntry[]
+  backupArchives        BackupArchive[]
+  changeRequests        ChangeRequest[]
+  baselines             ProjectBaseline[]
+  employeeRates         EmployeeRate[]
+  internalCosts         InternalCost[]
+  costSnapshots         CostSnapshot[]
+  workTimers            WorkTimer[]
+  meetingTaskLinks      MeetingTaskLink[]
+  designReviewIssues    DesignReviewIssue[]
+  designTextIndexes     DesignTextIndex[]
+}
+
+model User {
+  id                String       @id @default(uuid()) @db.Uuid
+  tenantId          String       @db.Uuid
+  identityIssuer    String       @db.VarChar(512)
+  identitySubject   String       @db.VarChar(255)
+  email             String       @db.VarChar(254)
+  login             String?      @db.VarChar(100)
+  displayName       String       @db.VarChar(160)
+  title             String?      @db.VarChar(160)
+  status            UserStatus   @default(ACTIVE)
+  capacityHours     Float        @default(8)
+  financeAccess     Boolean      @default(false)
+  photoFileId       String?      @db.Uuid
+  locale            String       @default("fa") @db.VarChar(20)
+  timezone          String       @default("Asia/Tehran") @db.VarChar(80)
+  clientId          String?      @db.Uuid
+  deletedAt         DateTime?    @db.Timestamptz(3)
+  version           Int          @default(1)
+  createdAt         DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @db.Timestamptz(3)
+  tenant            Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  client            Client?      @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  roles             UserRole[]
+  sessions          Session[]
+  sentInvitations   Invitation[] @relation("InvitationSender")
+  managedProjects   Project[]    @relation("ProjectManager")
+  projectMemberships ProjectMember[]
+  taskComments      TaskComment[]
+  uploadedVersions  DocumentVersion[]
+  uploads           UploadSession[]
+  requestedApprovals Approval[]  @relation("ApprovalRequester")
+  assignedApprovals Approval[]   @relation("ApprovalReviewer")
+  recordedPayments  Payment[]
+  recordedExpenses  Expense[]
+  timeEntries       TimeEntry[]  @relation("TimeAuthor")
+  reviewedTimeEntries TimeEntry[] @relation("TimeReviewer")
+  meetingAttendances MeetingAttendee[]
+  notifications     Notification[]
+  auditEvents       AuditEvent[]
+  idempotencyRecords IdempotencyRecord[]
+  exports           ExportJob[]
+  chatAccess        ChatAccess[]
+  chatGrantedAccess ChatAccess[] @relation("ChatAccessGrantor")
+  chatPresence      ChatPresence?
+  chatSentMessages  ChatMessage[] @relation("ChatMessageSender")
+  chatReceivedMessages ChatMessage[] @relation("ChatMessageRecipient")
+  chatSentAttachments ChatAttachment[] @relation("ChatAttachmentSender")
+  chatReceivedAttachments ChatAttachment[] @relation("ChatAttachmentRecipient")
+  issuedWorkOrders  WorkOrder[] @relation("WorkOrderSender")
+  assignedWorkOrders WorkOrder[] @relation("WorkOrderAssignee")
+  documentReviews   DocumentReview[] @relation("DocumentReviewer")
+  deletedTrashEntries TrashEntry[] @relation("TrashDeleter")
+  closedPeriods     FinancialPeriod[] @relation("PeriodCloser")
+  financialAudits   FinancialAuditEntry[] @relation("FinancialAuditor")
+  backupArchives    BackupArchive[] @relation("BackupCreator")
+  createdChangeRequests ChangeRequest[] @relation("ChangeCreator")
+  decidedChangeRequests ChangeRequest[] @relation("ChangeDecider")
+  createdBaselines  ProjectBaseline[] @relation("BaselineCreator")
+  employeeRates     EmployeeRate[] @relation("EmployeeRateTarget")
+  createdEmployeeRates EmployeeRate[] @relation("EmployeeRateCreator")
+  createdInternalCosts InternalCost[] @relation("InternalCostCreator")
+  costSnapshots     CostSnapshot[] @relation("CostSnapshotEmployee")
+  workTimers        WorkTimer[] @relation("WorkTimerEmployee")
+  createdMeetingTasks MeetingTaskLink[] @relation("MeetingTaskCreator")
+  assignedDesignIssues DesignReviewIssue[] @relation("DesignIssueAssignee")
+  createdDesignIssues DesignReviewIssue[] @relation("DesignIssueCreator")
+  designIndexRequests DesignTextIndex[] @relation("DesignIndexRequester")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, email])
+  @@index([tenantId, login])
+  @@unique([tenantId, identityIssuer, identitySubject])
+  @@index([tenantId, status])
+}
+
+model UserRole {
+  tenantId String @db.Uuid
+  userId   String @db.Uuid
+  role     Role
+  user     User   @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@id([tenantId, userId, role])
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @db.Uuid
+  userId     String   @db.Uuid
+  tokenHash  String   @unique @db.Char(64)
+  csrfHash   String   @db.Char(64)
+  authEpoch  Int
+  expiresAt  DateTime @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  user       User     @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, userId, expiresAt])
+}
+
+model Invitation {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  email       String   @db.VarChar(254)
+  role        Role
+  clientId    String?  @db.Uuid
+  tokenHash   String   @unique @db.Char(64)
+  invitedById String   @db.Uuid
+  expiresAt   DateTime @db.Timestamptz(3)
+  acceptedAt  DateTime? @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  version     Int      @default(1)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  client      Client?  @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  invitedBy   User     @relation("InvitationSender", fields: [tenantId, invitedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, email, expiresAt])
+}
+
+model Client {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @db.Uuid
+  name        String    @db.VarChar(160)
+  email       String?   @db.VarChar(254)
+  phone       String?   @db.VarChar(40)
+  address     String?   @db.VarChar(1000)
+  notes       String?
+  archivedAt  DateTime? @db.Timestamptz(3)
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  contacts    Contact[]
+  portalUsers User[]
+  invitations Invitation[]
+  projects    Project[]
+  invoices    Invoice[]
+  @@unique([tenantId, id])
+  @@index([tenantId, archivedAt, name])
+}
+
+model Contact {
+  id        String @id @default(uuid()) @db.Uuid
+  tenantId  String @db.Uuid
+  clientId  String @db.Uuid
+  name      String @db.VarChar(160)
+  email     String? @db.VarChar(254)
+  phone     String? @db.VarChar(40)
+  position  String? @db.VarChar(100)
+  version   Int @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  client    Client @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, id])
+  @@index([tenantId, clientId])
+}
+
+model Project {
+  id          String @id @default(uuid()) @db.Uuid
+  tenantId    String @db.Uuid
+  clientId    String @db.Uuid
+  managerId   String @db.Uuid
+  code        String @db.VarChar(40)
+  name        String @db.VarChar(160)
+  description String?
+  status      ProjectStatus @default(DRAFT)
+  startDate   DateTime? @db.Date
+  endDate     DateTime? @db.Date
+  currency    String @default("IRR") @db.Char(3)
+  budget      Decimal? @db.Decimal(20, 4)
+  version     Int @default(1)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  tenant      Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  client      Client @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  manager     User @relation("ProjectManager", fields: [tenantId, managerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  members     ProjectMember[]
+  phases      Phase[]
+  tasks       Task[]
+  documents   Document[]
+  contracts   Contract[]
+  invoices    Invoice[]
+  expenses    Expense[]
+  timeEntries TimeEntry[]
+  meetings    Meeting[]
+  financialPeriods FinancialPeriod[]
+  financialAudits FinancialAuditEntry[]
+  changeRequests ChangeRequest[]
+  baselines   ProjectBaseline[]
+  internalCosts InternalCost[]
+  costSnapshots CostSnapshot[]
+  workTimers  WorkTimer[]
+  meetingTaskLinks MeetingTaskLink[]
+  designReviewIssues DesignReviewIssue[]
+  designTextIndexes DesignTextIndex[]
+  @@unique([tenantId, id])
+  @@unique([tenantId, id, clientId])
+  @@unique([tenantId, id, currency])
+  @@unique([tenantId, code])
+  @@index([tenantId, status, updatedAt, id])
+  @@index([tenantId, clientId])
+}
+
+model ProjectMember {
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  userId String @db.Uuid
+  role ProjectRole @default(MEMBER)
+  project Project @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  user User @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignedTasks Task[]
+  assignedMeetingActions MeetingAction[]
+  @@id([tenantId, projectId, userId])
+  @@index([tenantId, userId])
+}
+
+model Phase {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  name String @db.VarChar(160)
+  position Int
+  startDate DateTime? @db.Date
+  endDate DateTime? @db.Date
+  deliverable String? @db.VarChar(2000)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  project Project @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tasks Task[]
+  @@unique([tenantId, projectId, id])
+  @@unique([tenantId, projectId, position])
+}
+
+model Task {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  phaseId String? @db.Uuid
+  assigneeId String? @db.Uuid
+  title String @db.VarChar(240)
+  description String?
+  status TaskStatus @default(TODO)
+  priority Priority @default(NORMAL)
+  dueDate DateTime? @db.Date
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  project Project @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  phase Phase? @relation(fields: [tenantId, projectId, phaseId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignee ProjectMember? @relation(fields: [tenantId, projectId, assigneeId], references: [tenantId, projectId, userId], onDelete: Restrict, onUpdate: Restrict)
+  comments TaskComment[]
+  timeEntries TimeEntry[]
+  meetingActions MeetingAction[]
+  workTimers WorkTimer[]
+  meetingLinks MeetingTaskLink[]
+  @@unique([tenantId, projectId, id])
+  @@index([tenantId, projectId, status, dueDate, id])
+  @@index([tenantId, assigneeId, status])
+}
+
+model TaskComment {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  taskId String @db.Uuid
+  authorId String @db.Uuid
+  body String @db.VarChar(5000)
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version Int @default(1)
+  task Task @relation(fields: [tenantId, projectId, taskId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  author User @relation(fields: [tenantId, authorId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, taskId, createdAt, id])
+}
+
+model Document {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  name String @db.VarChar(240)
+  description String?
+  accessClass DocumentAccess @default(PROJECT)
+  visibility DocumentVisibility @default(PROJECT)
+  allowedUserIds String[] @default([]) @db.Uuid
+  versionGroupId String? @db.Uuid
+  archivedAt DateTime? @db.Timestamptz(3)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  project Project @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  versions DocumentVersion[]
+  uploads UploadSession[]
+  approvals Approval[]
+  reviews DocumentReview[]
+  designReviewIssues DesignReviewIssue[]
+  designTextIndex DesignTextIndex?
+  @@unique([tenantId, projectId, id])
+  @@index([tenantId, projectId, updatedAt, id])
+}
+
+model DocumentVersion {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  documentId String @db.Uuid
+  uploadId String @unique @db.Uuid
+  number Int
+  originalName String @db.VarChar(255)
+  objectKey String @unique @db.VarChar(1024)
+  contentType String @db.VarChar(160)
+  sizeBytes BigInt
+  sha256 String @db.Char(64)
+  scanStatus ScanStatus @default(PENDING)
+  scanCompletedAt DateTime? @db.Timestamptz(3)
+  publishedAt DateTime? @db.Timestamptz(3)
+  createdById String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  document Document @relation(fields: [tenantId, projectId, documentId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  upload UploadSession @relation(fields: [tenantId, projectId, documentId, uploadId], references: [tenantId, projectId, documentId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  approvals Approval[]
+  contractAttachments Contract[]
+  expenseReceipts Expense[]
+  reviews DocumentReview[]
+  @@unique([tenantId, projectId, documentId, id])
+  @@unique([tenantId, projectId, documentId, uploadId])
+  @@unique([tenantId, projectId, id])
+  @@unique([tenantId, documentId, number])
+  @@index([tenantId, scanStatus, createdAt])
+}
+
+model UploadSession {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  documentId String @db.Uuid
+  createdById String @db.Uuid
+  originalName String @db.VarChar(255)
+  objectKey String @unique @db.VarChar(1024)
+  contentType String @db.VarChar(160)
+  sizeBytes BigInt
+  sha256 String @db.Char(64)
+  status UploadStatus @default(INITIATED)
+  expiresAt DateTime @db.Timestamptz(3)
+  finalizedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  document Document @relation(fields: [tenantId, projectId, documentId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  documentVersion DocumentVersion?
+  @@unique([tenantId, projectId, documentId, id])
+  @@index([tenantId, status, expiresAt])
+}
+
+model Approval {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  documentId String @db.Uuid
+  documentVersionId String @db.Uuid
+  reviewerId String @db.Uuid
+  requestedById String @db.Uuid
+  status ApprovalStatus @default(PENDING)
+  reason String? @db.VarChar(2000)
+  decidedAt DateTime? @db.Timestamptz(3)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  document Document @relation(fields: [tenantId, projectId, documentId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  documentVersion DocumentVersion @relation(fields: [tenantId, projectId, documentId, documentVersionId], references: [tenantId, projectId, documentId, id], onDelete: Restrict, onUpdate: Restrict)
+  reviewer User @relation("ApprovalReviewer", fields: [tenantId, reviewerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  requestedBy User @relation("ApprovalRequester", fields: [tenantId, requestedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, reviewerId, status, createdAt])
+  @@index([tenantId, documentId, status])
+}
+
+model Contract {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  number String @db.VarChar(80)
+  amount Decimal @db.Decimal(20, 4)
+  currency String @db.Char(3)
+  startDate DateTime? @db.Date
+  endDate DateTime? @db.Date
+  snapshot String
+  status ContractStatus @default(DRAFT)
+  supersedesId String? @unique @db.Uuid
+  attachmentVersionId String? @db.Uuid
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  project Project @relation(fields: [tenantId, projectId, currency], references: [tenantId, id, currency], onDelete: Restrict, onUpdate: Restrict)
+  supersedes Contract? @relation("ContractRevision", fields: [tenantId, projectId, supersedesId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  replacedBy Contract? @relation("ContractRevision")
+  attachment DocumentVersion? @relation(fields: [tenantId, projectId, attachmentVersionId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  invoices Invoice[]
+  @@unique([tenantId, projectId, id])
+  @@unique([tenantId, number])
+  @@unique([tenantId, projectId, supersedesId])
+  @@index([tenantId, projectId, status])
+}
+
+model Invoice {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  clientId String @db.Uuid
+  contractId String? @db.Uuid
+  number String? @db.VarChar(80)
+  status InvoiceStatus @default(DRAFT)
+  currency String @db.Char(3)
+  issueDate DateTime? @db.Date
+  dueDate DateTime @db.Date
+  subtotal Decimal @default(0) @db.Decimal(20, 4)
+  tax Decimal @default(0) @db.Decimal(20, 4)
+  total Decimal @default(0) @db.Decimal(20, 4)
+  issuedSnapshot Json?
+  notes String? @db.VarChar(2000)
+  voidReason String? @db.VarChar(2000)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  project Project @relation(fields: [tenantId, projectId, currency], references: [tenantId, id, currency], onDelete: Restrict, onUpdate: Restrict)
+  client Client @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  contract Contract? @relation(fields: [tenantId, projectId, contractId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  items InvoiceItem[]
+  payments Payment[]
+  @@unique([tenantId, projectId, id])
+  @@unique([tenantId, projectId, id, currency])
+  @@unique([tenantId, number])
+  @@index([tenantId, status, dueDate, id])
+  @@index([tenantId, clientId])
+}
+
+model InvoiceItem {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  invoiceId String @db.Uuid
+  position Int
+  description String @db.VarChar(1000)
+  qty Decimal @db.Decimal(12, 3)
+  unitPrice Decimal @db.Decimal(20, 4)
+  taxRate Decimal @default(0) @db.Decimal(5, 2)
+  subtotal Decimal @db.Decimal(20, 4)
+  tax Decimal @db.Decimal(20, 4)
+  total Decimal @db.Decimal(20, 4)
+  invoice Invoice @relation(fields: [tenantId, projectId, invoiceId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, invoiceId, position])
+}
+
+model Payment {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  invoiceId String @db.Uuid
+  currency String @db.Char(3)
+  kind PaymentKind @default(RECEIPT)
+  amount Decimal @db.Decimal(20, 4)
+  paidAt DateTime @db.Timestamptz(3)
+  reversesId String? @unique @db.Uuid
+  reference String? @db.VarChar(160)
+  reason String? @db.VarChar(2000)
+  createdById String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  invoice Invoice @relation(fields: [tenantId, projectId, invoiceId, currency], references: [tenantId, projectId, id, currency], onDelete: Restrict, onUpdate: Restrict)
+  reverses Payment? @relation("PaymentReversal", fields: [tenantId, projectId, invoiceId, reversesId], references: [tenantId, projectId, invoiceId, id], onDelete: Restrict, onUpdate: Restrict)
+  reversedBy Payment? @relation("PaymentReversal")
+  createdBy User @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, projectId, invoiceId, id])
+  @@unique([tenantId, projectId, invoiceId, reversesId])
+  @@index([tenantId, invoiceId, createdAt, id])
+}
+
+model Expense {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  category String @db.VarChar(80)
+  description String @db.VarChar(1000)
+  amount Decimal @db.Decimal(20, 4)
+  currency String @db.Char(3)
+  expenseDate DateTime @db.Date
+  receiptVersionId String? @db.Uuid
+  createdById String @db.Uuid
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  project Project @relation(fields: [tenantId, projectId, currency], references: [tenantId, id, currency], onDelete: Restrict, onUpdate: Restrict)
+  receipt DocumentVersion? @relation(fields: [tenantId, projectId, receiptVersionId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, projectId, expenseDate, id])
+}
+
+model TimeEntry {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  taskId String? @db.Uuid
+  userId String @db.Uuid
+  workDate DateTime @db.Date
+  minutes Int
+  description String @db.VarChar(2000)
+  status TimeEntryStatus @default(DRAFT)
+  reviewerId String? @db.Uuid
+  reviewedAt DateTime? @db.Timestamptz(3)
+  reviewReason String? @db.VarChar(2000)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  project Project @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  task Task? @relation(fields: [tenantId, projectId, taskId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  user User @relation("TimeAuthor", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  reviewer User? @relation("TimeReviewer", fields: [tenantId, reviewerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, userId, workDate])
+  @@index([tenantId, projectId, status, workDate])
+}
+
+model Meeting {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  title String @db.VarChar(240)
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  timezone String @db.VarChar(80)
+  location String? @db.VarChar(500)
+  minutes String?
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  project Project @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  attendees MeetingAttendee[]
+  actions MeetingAction[]
+  taskLinks MeetingTaskLink[]
+  @@unique([tenantId, projectId, id])
+  @@index([tenantId, projectId, startsAt])
+}
+
+model MeetingAttendee {
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  meetingId String @db.Uuid
+  userId String @db.Uuid
+  meeting Meeting @relation(fields: [tenantId, projectId, meetingId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  user User @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@id([tenantId, meetingId, userId])
+}
+
+model MeetingAction {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  projectId String @db.Uuid
+  meetingId String @db.Uuid
+  description String @db.VarChar(2000)
+  assigneeId String? @db.Uuid
+  dueDate DateTime? @db.Date
+  taskId String? @unique @db.Uuid
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  meeting Meeting @relation(fields: [tenantId, projectId, meetingId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  task Task? @relation(fields: [tenantId, projectId, taskId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignee ProjectMember? @relation(fields: [tenantId, projectId, assigneeId], references: [tenantId, projectId, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, meetingId])
+}
+
+/// Tenant-scoped policy for the optional internal chat. Storage is a server-side
+/// object prefix/path; it is never accepted from a browser without policy checks.
+model ChatSettings {
+  tenantId       String   @id @db.Uuid
+  enabled        Boolean  @default(false)
+  maxFileBytes   BigInt   @default(20971520)
+  retentionDays  Int      @default(7)
+  storagePath    String   @db.VarChar(1024)
+  version        Int      @default(1)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+}
+
+/// Explicit allow-list. OWNER access is derived from Role and is not duplicated here.
+model ChatAccess {
+  tenantId  String   @db.Uuid
+  userId    String   @db.Uuid
+  grantedAt DateTime @default(now()) @db.Timestamptz(3)
+  grantedById String? @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user      User     @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  grantedBy User?    @relation("ChatAccessGrantor", fields: [tenantId, grantedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@id([tenantId, userId])
+  @@index([tenantId, grantedAt])
+}
+
+model ChatPresence {
+  tenantId   String             @db.Uuid
+  userId     String             @db.Uuid
+  status     ChatPresenceStatus @default(OFFLINE)
+  lastSeenAt DateTime?          @db.Timestamptz(3)
+  idleAt     DateTime?          @db.Timestamptz(3)
+  version    Int                @default(1)
+  updatedAt  DateTime           @updatedAt @db.Timestamptz(3)
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user       User               @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@id([tenantId, userId])
+  @@index([tenantId, status, lastSeenAt])
+}
+
+model ChatMessage {
+  id              String        @id @default(uuid()) @db.Uuid
+  tenantId        String        @db.Uuid
+  senderId        String        @db.Uuid
+  recipientId     String        @db.Uuid
+  text            String        @db.VarChar(10000)
+  style           Json
+  clientRequestId String?       @db.Uuid
+  readAt          DateTime?     @db.Timestamptz(3)
+  editedAt        DateTime?     @db.Timestamptz(3)
+  deletedAt       DateTime?     @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sender          User          @relation("ChatMessageSender", fields: [tenantId, senderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  recipient       User          @relation("ChatMessageRecipient", fields: [tenantId, recipientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  attachments     ChatAttachment[]
+  @@unique([tenantId, id])
+  @@unique([tenantId, senderId, clientRequestId])
+  @@index([tenantId, senderId, recipientId, createdAt, id])
+  @@index([tenantId, recipientId, readAt, createdAt, id])
+}
+
+model ChatAttachment {
+  id          String               @id @default(uuid()) @db.Uuid
+  tenantId    String               @db.Uuid
+  messageId   String?              @db.Uuid
+  senderId    String               @db.Uuid
+  recipientId String               @db.Uuid
+  kind        ChatAttachmentKind   @default(FILE)
+  name        String               @db.VarChar(180)
+  mime        String               @db.VarChar(160)
+  bytes       BigInt
+  objectKey   String               @unique @db.VarChar(1024)
+  expiresAt   DateTime             @db.Timestamptz(3)
+  deletedAt   DateTime?            @db.Timestamptz(3)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  message     ChatMessage?         @relation(fields: [tenantId, messageId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  sender      User                 @relation("ChatAttachmentSender", fields: [tenantId, senderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  recipient   User                 @relation("ChatAttachmentRecipient", fields: [tenantId, recipientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, messageId])
+  @@index([tenantId, expiresAt, deletedAt])
+  @@index([tenantId, senderId, recipientId, createdAt])
+}
+
+/// Company-issued checklist, independent of project task and chat permissions.
+/// Item IDs and text are immutable after dispatch. Service authorization limits
+/// reads to OWNER and the assignee and accepts reports only from the assignee.
+model WorkOrder {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @db.Uuid
+  senderId        String   @db.Uuid
+  assigneeId      String   @db.Uuid
+  clientRequestId String   @db.Uuid
+  title           String   @db.VarChar(160)
+  companyName     String   @db.VarChar(160)
+  senderName      String   @db.VarChar(160)
+  assigneeName    String   @db.VarChar(160)
+  status          String   @default("ASSIGNED") @db.VarChar(20)
+  items           Json
+  seenAt          DateTime? @db.Timestamptz(3)
+  reportedAt      DateTime? @db.Timestamptz(3)
+  reportSeenAt    DateTime? @db.Timestamptz(3)
+  version         Int      @default(1)
+  revision        Int      @default(1)
+  deletedAt       DateTime? @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sender          User     @relation("WorkOrderSender", fields: [tenantId, senderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignee        User     @relation("WorkOrderAssignee", fields: [tenantId, assigneeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  reports         WorkOrderReport[]
+  @@unique([tenantId, id])
+  @@unique([tenantId, senderId, clientRequestId, assigneeId])
+  @@index([tenantId, assigneeId, seenAt, createdAt])
+  @@index([tenantId, status, reportSeenAt, reportedAt])
+  @@index([tenantId, deletedAt])
+}
+
+/// Each submitted report is retained as an immutable result snapshot.
+model WorkOrderReport {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  workOrderId String   @db.Uuid
+  items       Json
+  submittedAt DateTime @default(now()) @db.Timestamptz(3)
+  workOrder   WorkOrder @relation(fields: [tenantId, workOrderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, workOrderId, submittedAt])
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  userId String @db.Uuid
+  eventKey String @db.VarChar(255)
+  messageKey String @db.VarChar(100)
+  messageArgs Json
+  targetType String @db.VarChar(80)
+  targetId String @db.Uuid
+  readAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, userId, eventKey])
+  @@index([tenantId, userId, readAt, createdAt, id])
+}
+
+model AuditEvent {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  actorId String? @db.Uuid
+  requestId String @db.VarChar(100)
+  action String @db.VarChar(100)
+  entityType String @db.VarChar(80)
+  entityId String @db.Uuid
+  changedFields Json
+  reason String? @db.VarChar(2000)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor User? @relation(fields: [tenantId, actorId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, createdAt, id])
+  @@index([tenantId, entityType, entityId])
+}
+
+model OutboxEvent {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  eventKey String @db.VarChar(255)
+  topic String @db.VarChar(100)
+  aggregateType String @db.VarChar(80)
+  aggregateId String @db.Uuid
+  payload Json
+  attempts Int @default(0)
+  availableAt DateTime @default(now()) @db.Timestamptz(3)
+  lockedUntil DateTime? @db.Timestamptz(3)
+  processedAt DateTime? @db.Timestamptz(3)
+  lastErrorCode String? @db.VarChar(100)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, eventKey])
+  @@index([tenantId, processedAt, availableAt, lockedUntil])
+}
+
+model IdempotencyRecord {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  userId String @db.Uuid
+  route String @db.VarChar(255)
+  key String @db.VarChar(128)
+  requestHash String @db.Char(64)
+  responseStatus Int?
+  responseBody Json?
+  completedAt DateTime? @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, userId, route, key])
+  @@index([tenantId, expiresAt])
+}
+
+model ExportJob {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  requestedById String @db.Uuid
+  reportType String @db.VarChar(80)
+  filters Json
+  authorizationSnapshot Json
+  status JobStatus @default(PENDING)
+  objectKey String? @unique @db.VarChar(1024)
+  rowCount Int?
+  errorCode String? @db.VarChar(100)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  completedAt DateTime? @db.Timestamptz(3)
+  requestedBy User @relation(fields: [tenantId, requestedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, requestedById, createdAt, id])
+}
+
+model DeploymentStatus {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid
+  deploymentId String @db.Uuid
+  releaseVersion String @db.VarChar(80)
+  lastBackupAt DateTime? @db.Timestamptz(3)
+  lastRestoreDrillAt DateTime? @db.Timestamptz(3)
+  healthy Boolean @default(false)
+  lastCheckedAt DateTime @db.Timestamptz(3)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, deploymentId])
+}
+
+model NumberCounter {
+  tenantId String @db.Uuid
+  series String @db.VarChar(40)
+  year Int
+  value Int @default(0)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@id([tenantId, series, year])
+}
+
+/// Revision approval status & review note per document version (documents.cjs).
+model DocumentReview {
+  id                String               @id @default(uuid()) @db.Uuid
+  tenantId          String               @db.Uuid
+  projectId         String               @db.Uuid
+  documentId        String               @db.Uuid
+  documentVersionId String               @db.Uuid
+  status            DocumentReviewStatus @default(DRAFT)
+  reviewedById      String?              @db.Uuid
+  reviewedAt        DateTime?            @db.Timestamptz(3)
+  reviewNote        String               @default("") @db.VarChar(1000)
+  version           Int                  @default(1)
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
+  tenant            Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  document          Document             @relation(fields: [tenantId, projectId, documentId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  documentVersion   DocumentVersion      @relation(fields: [tenantId, projectId, documentVersionId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  reviewer          User?                @relation("DocumentReviewer", fields: [tenantId, reviewedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, documentVersionId])
+  @@index([tenantId, documentId, status])
+}
+
+/// Soft-delete recycle bin entry with cascaded snapshots and link guards (reliability.cjs).
+model TrashEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  collection  String   @db.VarChar(40)
+  recordId    String   @db.Uuid
+  name        String   @db.VarChar(240)
+  recordCount Int      @default(1)
+  record      Json
+  removed     Json
+  links       Json     @default("[]")
+  deletedById String?  @db.Uuid
+  deletedBy   String   @db.VarChar(160)
+  deletedAt   DateTime @default(now()) @db.Timestamptz(3)
+  version     Int      @default(1)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  deleter     User?    @relation("TrashDeleter", fields: [tenantId, deletedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, deletedAt, id])
+  @@index([tenantId, collection, recordId])
+}
+
+/// Closed/reopened financial period lock per project (reliability.cjs).
+model FinancialPeriod {
+  id           String                @id @default(uuid()) @db.Uuid
+  tenantId     String                @db.Uuid
+  projectId    String                @db.Uuid
+  throughDate  DateTime              @db.Date
+  reason       String                @db.VarChar(1000)
+  status       FinancialPeriodStatus @default(CLOSED)
+  closedById   String                @db.Uuid
+  closedBy     String                @db.VarChar(160)
+  closedAt     DateTime              @default(now()) @db.Timestamptz(3)
+  reopenedAt   DateTime?             @db.Timestamptz(3)
+  reopenedBy   String?               @db.VarChar(160)
+  reopenReason String?               @db.VarChar(1000)
+  version      Int                   @default(1)
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project      Project               @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  closer       User                  @relation("PeriodCloser", fields: [tenantId, closedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, projectId, status, throughDate])
+}
+
+/// Append-only financial snapshot audit entries (reliability.cjs).
+model FinancialAuditEntry {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @db.Uuid
+  projectId  String   @db.Uuid
+  action     String   @db.VarChar(40)
+  collection String   @db.VarChar(40)
+  recordId   String   @db.Uuid
+  actorId    String?  @db.Uuid
+  actor      String   @db.VarChar(160)
+  summary    String   @db.VarChar(500)
+  changes    Json
+  at         DateTime @default(now()) @db.Timestamptz(3)
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project    Project  @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  actorUser  User?    @relation("FinancialAuditor", fields: [tenantId, actorId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, projectId, at, id])
+}
+
+/// Immutable archive manifest metadata for verified encrypted backups (reliability.cjs).
+model BackupArchive {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  kind        String   @db.VarChar(40)
+  portable    Boolean  @default(false)
+  sha256      String   @db.Char(64)
+  sizeBytes   BigInt
+  fileCount   Int      @default(0)
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy   User?    @relation("BackupCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, createdAt, id])
+}
+
+/// Scope/fee/timeline contract change request workflow (operations.cjs).
+model ChangeRequest {
+  id                      String              @id @default(uuid()) @db.Uuid
+  tenantId                String              @db.Uuid
+  projectId               String              @db.Uuid
+  createdById             String              @db.Uuid
+  decidedById             String?             @db.Uuid
+  title                   String              @db.VarChar(200)
+  description             String              @db.VarChar(20000)
+  fee                     Decimal             @db.Decimal(20, 4)
+  currency                String              @db.Char(3)
+  extraDays               Int                 @default(0)
+  evidenceFileIds         String[]            @default([]) @db.Uuid
+  status                  ChangeRequestStatus @default(DRAFT)
+  reason                  String?             @db.VarChar(2000)
+  clientApprovalReference String?             @db.VarChar(1000)
+  decidedAt               DateTime?           @db.Timestamptz(3)
+  version                 Int                 @default(1)
+  createdAt               DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime            @updatedAt @db.Timestamptz(3)
+  tenant                  Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project                 Project             @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy               User                @relation("ChangeCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  decidedBy               User?               @relation("ChangeDecider", fields: [tenantId, decidedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, projectId, status, createdAt])
+}
+
+/// Immutable project schedule/budget baseline snapshot (operations.cjs).
+model ProjectBaseline {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  projectId   String   @db.Uuid
+  createdById String   @db.Uuid
+  title       String   @db.VarChar(200)
+  snapshot    Json
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project     Project  @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy   User     @relation("BaselineCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, projectId, createdAt])
+}
+
+/// Effective-dated internal employee hourly cost rate (operations.cjs).
+model EmployeeRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @db.Uuid
+  employeeId    String   @db.Uuid
+  currency      String   @db.Char(3)
+  hourlyCost    Decimal  @db.Decimal(20, 4)
+  effectiveDate DateTime @db.Date
+  createdById   String   @db.Uuid
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  employee      User     @relation("EmployeeRateTarget", fields: [tenantId, employeeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy     User     @relation("EmployeeRateCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, employeeId, currency, effectiveDate])
+  @@index([tenantId, employeeId, effectiveDate])
+}
+
+/// Project internal overhead/direct costs separate from client invoices (operations.cjs).
+model InternalCost {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  projectId   String   @db.Uuid
+  title       String   @db.VarChar(200)
+  date        DateTime @db.Date
+  amount      Decimal  @db.Decimal(20, 4)
+  currency    String   @db.Char(3)
+  status      String   @default("ACTIVE") @db.VarChar(20)
+  createdById String   @db.Uuid
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project     Project  @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy   User     @relation("InternalCostCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, projectId, status, date])
+}
+
+/// Append-only internal cost snapshot computed at time-entry logging (operations.cjs).
+model CostSnapshot {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  projectId   String   @db.Uuid
+  timeEntryId String   @db.Uuid
+  employeeId  String   @db.Uuid
+  amount      Decimal  @db.Decimal(20, 4)
+  currency    String   @db.Char(3)
+  hours       Float
+  hourlyCost  Decimal  @db.Decimal(20, 4)
+  recordedAt  DateTime @default(now()) @db.Timestamptz(3)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project     Project  @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  employee    User     @relation("CostSnapshotEmployee", fields: [tenantId, employeeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, projectId, recordedAt])
+  @@index([tenantId, timeEntryId])
+}
+
+/// Live task timer converted cleanly into time entries (operations.cjs).
+model WorkTimer {
+  id         String          @id @default(uuid()) @db.Uuid
+  tenantId   String          @db.Uuid
+  projectId  String          @db.Uuid
+  taskId     String          @db.Uuid
+  employeeId String          @db.Uuid
+  startedAt  DateTime        @default(now()) @db.Timestamptz(3)
+  stoppedAt  DateTime?       @db.Timestamptz(3)
+  status     WorkTimerStatus @default(RUNNING)
+  reason     String?         @db.VarChar(2000)
+  version    Int             @default(1)
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project    Project         @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  task       Task            @relation(fields: [tenantId, projectId, taskId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  employee   User            @relation("WorkTimerEmployee", fields: [tenantId, employeeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, employeeId, status])
+  @@index([tenantId, projectId, taskId])
+}
+
+/// Link converting a project meeting agenda item into a tracked task (operations.cjs).
+model MeetingTaskLink {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  projectId   String   @db.Uuid
+  meetingId   String   @db.Uuid
+  taskId      String   @db.Uuid
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project     Project  @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  meeting     Meeting  @relation(fields: [tenantId, projectId, meetingId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  task        Task     @relation(fields: [tenantId, projectId, taskId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy   User     @relation("MeetingTaskCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, meetingId, taskId])
+}
+
+/// Coordinate/viewpoint design review issue pinned to a document revision (design-review.cjs).
+model DesignReviewIssue {
+  id             String            @id @default(uuid()) @db.Uuid
+  tenantId       String            @db.Uuid
+  projectId      String            @db.Uuid
+  documentId     String            @db.Uuid
+  revisionNumber Int
+  title          String            @db.VarChar(160)
+  description    String            @db.VarChar(4000)
+  page           Int?
+  position       String            @default("") @db.VarChar(300)
+  modelViewpoint String            @default("") @db.VarChar(1000)
+  resolution     String            @default("") @db.VarChar(1000)
+  status         DesignIssueStatus @default(OPEN)
+  dueDate        DateTime          @db.Date
+  assigneeId     String            @db.Uuid
+  createdById    String            @db.Uuid
+  history        Json
+  version        Int               @default(1)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project        Project           @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  document       Document          @relation(fields: [tenantId, projectId, documentId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignee       User              @relation("DesignIssueAssignee", fields: [tenantId, assigneeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy      User              @relation("DesignIssueCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([tenantId, projectId, status, dueDate])
+  @@index([tenantId, documentId, revisionNumber])
+}
+
+/// Full-text / OCR extraction index per project document (design-review.cjs).
+model DesignTextIndex {
+  id            String            @id @default(uuid()) @db.Uuid
+  tenantId      String            @db.Uuid
+  projectId     String            @db.Uuid
+  documentId    String            @db.Uuid
+  jobId         String            @db.Uuid
+  requestedById String            @db.Uuid
+  language      String            @db.VarChar(20)
+  status        DesignIndexStatus @default(QUEUED)
+  text          String            @default("")
+  engine        String            @default("") @db.VarChar(40)
+  truncated     Boolean           @default(false)
+  message       String            @default("") @db.VarChar(1000)
+  updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project       Project           @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  document      Document          @relation(fields: [tenantId, projectId, documentId], references: [tenantId, projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  requestedBy   User              @relation("DesignIndexRequester", fields: [tenantId, requestedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([tenantId, projectId, documentId])
+  @@unique([tenantId, jobId])
+  @@index([tenantId, projectId, status])
+}

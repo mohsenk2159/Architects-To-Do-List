@@ -1,0 +1,31 @@
+/* Match the approved ledger hierarchy; scope additions to the new controls. */
+.operations-panel{margin-block:18px;min-width:0}
+.operations-panel .panel-body{min-width:0}
+.operations-panel .panel-header{gap:14px;flex-wrap:wrap}
+.operations-panel td{vertical-align:top}
+.operations-panel td p{max-width:480px;white-space:normal;overflow-wrap:anywhere}
+.operations-panel td .preserve-lines{white-space:pre-wrap}
+.operations-panel .toolbar{flex-wrap:wrap;gap:14px;min-width:0}
+.operations-panel .toolbar label{max-width:100%;min-width:0}
+.operations-panel .toolbar select{max-width:100%}
+.operations-timeline{max-width:100%;overflow:auto;direction:ltr;border:1px solid var(--line);border-radius:10px;margin-block:16px;background:#fbfdfd}
+.operations-timeline svg{display:block;min-width:900px;width:100%;height:auto;font-family:inherit}
+.operations-chart-date{fill:var(--muted);font-size:12px}
+.operations-chart-task{fill:var(--text);font-size:13px}
+.operations-evidence{padding-inline-start:20px;margin-block:10px;max-width:420px}
+.operations-evidence li{margin-block:6px;white-space:normal;overflow-wrap:anywhere}
+.operations-timer{font-size:24px;font-weight:700;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.operations-panel .notice{white-space:normal;overflow-wrap:anywhere}
+.design-review-screen .toolbar{gap:14px;flex-wrap:wrap;min-width:0}
+.design-review-screen .toolbar label{display:flex;align-items:center;gap:12px;min-width:0;max-width:100%;font-size:var(--type-content)}
+.design-review-screen .toolbar input,.design-review-screen .toolbar select{min-height:44px;min-width:0;max-width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font:inherit}
+.design-review-screen .toolbar input{width:min(380px,100%)}
+.design-review-screen .panel{margin-block:18px}
+@media(max-width:760px){
+  .operations-panel .panel-header>.inline-actions{width:100%;justify-content:flex-start}
+  .operations-panel .toolbar label{width:100%;flex-wrap:wrap}
+  .operations-panel .toolbar select{width:100%;min-width:0}
+  .operations-panel .button{white-space:normal}
+  .design-review-screen .toolbar label{width:100%;flex-wrap:wrap}
+  .design-review-screen .toolbar input,.design-review-screen .toolbar select{width:100%}
+}

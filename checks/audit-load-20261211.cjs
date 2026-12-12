@@ -1,0 +1,100 @@
+"use strict";
+// Security/load audit: exclusively synthetic accounts and disposable office state.
+// Does not connect to, read from, or alter the real office's data directory.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),os=require('node:os'),{spawn}=require('node:child_process'),{performance}=require('node:perf_hooks');
+const root=path.resolve(__dirname,'..'),out=path.join(root,'verification/audit-20261211'),work=path.resolve(root,'../../work');
+fs.mkdirSync(out,{recursive:true});
+const scratch=fs.mkdtempSync(path.join(work,'audit-ten-users-'));
+const {issueSetupToken,readTestState}=require('./setup-fixture.cjs'),setupToken=issueSetupToken(scratch);
+const password='SyntheticAudit-20261211!',day='2026-12-11';
+const report={synthetic:true,sourceVersion:require('../package.json').version,startedAt:new Date().toISOString(),scratch,host:{platform:process.platform,node:process.version,cpus:os.cpus().length,physicalMemoryMB:Math.round(os.totalmem()/1048576)},concurrentUsers:10,checks:[],phases:[],requests:[],browser:{navigations:[],pageErrors:[],consoleErrors:[],requestFailures:[],unexpectedResponses:[],delivery:[]},limitations:['Single Windows host and loopback; not a second physical LAN device or internet deployment.','Synthetic modest office dataset; no production credentials or business data used.','Ten separate authenticated users; browser contexts share one Chromium process.','No installer/EXE build and no production source changes.']};
+let child,base,owner,browser,stderr='',actors=[],projects=[],files=[],meetings=[],tasks=[],orderList=[],phase='setup';
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+const session=r=>{assert.ok([200,201].includes(r.status),JSON.stringify(r.data));return{cookie:r.headers.get('set-cookie').split(';')[0],csrf:r.data.csrfToken,user:r.data.user};};
+async function api(route,method='GET',body,who=owner,options={}){
+  const headers={Accept:'application/json'};if(who){headers.cookie=who.cookie;headers['x-csrf-token']=who.csrf;}if(body!==undefined)headers['content-type']=options.raw?'application/octet-stream':'application/json';
+  const t=performance.now();let response,bytes,data,error;
+  try{response=await fetch(base+route,{method,headers,body:body===undefined?undefined:options.raw?body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});bytes=Buffer.from(await response.arrayBuffer());try{data=JSON.parse(bytes.toString('utf8'));}catch{}}
+  catch(e){error=e;}
+  const sample={phase,actor:who?.user?.login||'anonymous',method,path:route.split('?')[0],status:response?.status||0,ms:+(performance.now()-t).toFixed(2),bytes:bytes?.length||0,...(error?{error:error.message}:{})};report.requests.push(sample);
+  if(error)throw error;return{status:response.status,headers:response.headers,data,bytes};
+}
+async function ok(route,method='GET',body,who=owner,options={}){const r=await api(route,method,body,who,options);assert.ok([200,201,202].includes(r.status),method+' '+route+': '+r.status+' '+JSON.stringify(r.data));return r.data;}
+async function check(name,fn){const t=performance.now();try{await fn();report.checks.push({name,passed:true,ms:Math.round(performance.now()-t)});console.log('PASS '+name);}catch(e){report.checks.push({name,passed:false,error:e.message});throw e;}}
+async function start(){stderr='';child=spawn(process.execPath,[path.join(root,'server.cjs')],{cwd:root,windowsHide:true,env:{...process.env,PORT:'0',ARCHOFFICE_BIND:'loopback',ARCHOFFICE_DATA_DIR:scratch,ARCHOFFICE_TESSERACT:path.join(scratch,'no-ocr.exe'),ARCHOFFICE_PDFTOTEXT:path.join(scratch,'no-pdf.exe'),ARCHOFFICE_PDFTOPPM:path.join(scratch,'no-raster.exe')},stdio:['ignore','pipe','pipe']});child.stderr.on('data',b=>stderr+=b);base=await new Promise((resolve,reject)=>{let log='';const timer=setTimeout(()=>reject(Error('Startup timed out: '+stderr)),15000);child.once('error',reject);child.once('exit',code=>{clearTimeout(timer);reject(Error('Server exited '+code+': '+stderr));});child.stdout.on('data',b=>{log+=b;for(const line of log.split(/\r?\n/))try{const info=JSON.parse(line);if(info.url){clearTimeout(timer);resolve(info.url);return;}}catch{}});});}
+async function stop(){if(child&&child.exitCode===null)await new Promise(resolve=>{child.once('exit',resolve);child.kill('SIGTERM');});}
+const login=async actor=>session(await api('/api/login','POST',{login:actor.user.login,password},null));
+const cash=(project,amount)=>({projectId:project.id,date:day,currency:'IRR',amount:String(amount),method:'CASH',settlementStatus:'CLEARED',description:'Synthetic audit receipt'});
+function summary(samples){const sorted=samples.map(s=>s.ms).sort((a,b)=>a-b),percentile=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.ceil(sorted.length*p)-1)]:0;return{requests:samples.length,errors5xx:samples.filter(s=>s.status>=500||s.status===0).length,p50:percentile(.5),p95:percentile(.95),p99:percentile(.99),max:sorted.at(-1)||0,statusCounts:samples.reduce((s,r)=>(s[r.status]=(s[r.status]||0)+1,s),{})};}
+async function seed(){
+ owner=session(await api('/api/setup','POST',{token:setupToken,officeName:'دفتر آزمایشی ده کاربر',name:'مدیر آزمایش',login:'audit.owner',password},null));actors=[owner];
+ const roles=['PM','FINANCE','ARCHITECT','DRAFTER','ENGINEER','SUPERVISOR','ADMIN','MEMBER','ARCHITECT'];
+ for(let i=1;i<10;i++){const e=await ok('/api/employees','POST',{name:'کارمند آزمایشی '+i,englishName:'Audit Employee '+i,role:roles[i-1],title:'همکار آزمایش',login:'audit.user'+i,password,active:true,financeAccess:true,capacityHours:8});actors.push({user:e});}
+ const settings=await ok('/api/chat/settings');await ok('/api/chat/settings','PATCH',{version:settings.settings.version,enabled:true,allowedUserIds:actors.slice(1).map(a=>a.user.id),retentionDays:7,maxFileMB:2});
+ const client=await ok('/api/clients','POST',{name:'مشتری ساختگی آزمایش',type:'PERSON',email:'audit@example.test',phone:'02112345678'});
+ await ok('/api/contacts','POST',{name:'مخاطب ساختگی',clientId:client.id,email:'contact@example.test'});
+ for(let i=0;i<10;i++){
+  const bundle=await ok('/api/projects-bundle','POST',{project:{code:'AUDIT-'+i,name:'پروژه آزمایشی '+i,clientId:client.id,managerId:actors[i].user.id,startDate:day,dueDate:'2027-06-01',currency:'IRR',budget:'1000000'},tasks:Array.from({length:20},(_,k)=>({title:'وظیفه آزمایش '+i+'-'+k,durationDays:2,assigneeId:actors[i].user.id,clientKey:'task-'+k}))});
+  projects.push(bundle.project);tasks.push(bundle.tasks[0]);
+  await ok('/api/expenses','POST',{projectId:bundle.project.id,title:'هزینه آزمایشی',date:day,currency:'IRR',amount:'50000'});
+  await ok('/api/paymentStages','POST',{projectId:bundle.project.id,title:'مرحله آزمایشی',currency:'IRR',amount:'200000',dueDate:'2027-01-15',status:'PLANNED'});
+  await ok('/api/receipts','POST',cash(bundle.project,100000));
+  const file=await ok('/api/files','POST',{scope:'PROJECT',projectId:bundle.project.id,name:'plan-'+i+'.txt',description:'فایل ساختگی بررسی همزمان',base64:Buffer.from('Synthetic audit project document '+i+'\n'+'.'.repeat(4096)).toString('base64')});files.push(file);
+  meetings.push(await ok('/api/meetings','POST',{projectId:bundle.project.id,title:'جلسه آزمایشی '+i,date:day,time:'10:00',endTime:'11:00',status:'PLANNED',participantIds:[actors[i].user.id],visibility:'PROJECT'}));
+ }
+ const shared=await ok('/api/projects-bundle','POST',{project:{code:'AUDIT-SHARED',name:'پروژه مشترک ده کاربر',clientId:client.id,managerId:owner.user.id,startDate:day,dueDate:'2027-06-01',currency:'IRR',budget:'1000000'},tasks:actors.map((a,i)=>({title:'وظیفه مشترک '+i,assigneeId:a.user.id,durationDays:1}))});report.sharedProjectId=shared.project.id;
+ report.sharedMeeting=await ok('/api/meetings','POST',{projectId:shared.project.id,title:'جلسه رقابت همزمان',date:day,time:'12:00',endTime:'13:00',status:'PLANNED',participantIds:actors.map(a=>a.user.id),visibility:'PROJECT'});
+ const orders=await ok('/api/work-orders','POST',{title:'دستور کار آزمون همزمان',assigneeIds:actors.slice(1).map(a=>a.user.id),items:[{text:'بازبینی نقشه'},{text:'آماده‌سازی گزارش'}],clientId:crypto.randomUUID()});orderList=orders.orders;
+ report.fixture={employees:10,projects:11,tasks:210,files:10,meetings:11,workOrders:9,financialRoles:'All ten actors are explicitly authorized for financial races; negative role tests are in separate suites.'};
+ actors=await Promise.all(actors.map(login));owner=actors[0];
+}
+async function runLoad(){phase='mixed-ten-users';const t=performance.now(),startIndex=report.requests.length,expected={timeEntries:0,messages:0,uploaded:0};
+ await Promise.all(actors.map(async(actor,i)=>{
+  let task=await ok('/api/tasks/'+tasks[i].id,'GET',undefined,actor),profile=await ok('/api/account/profile','GET',undefined,actor);
+  await ok('/api/account/profile','PATCH',{version:profile.version,address:'نشانی ساختگی آزمون '+i},actor);
+  await ok('/api/chat/presence','POST',{status:i%2?'BUSY':'ONLINE',active:true},actor);
+  for(let round=0;round<12;round++){
+   const reads=['/api/data','/api/projects','/api/tasks','/api/meetings','/api/operations','/api/chat/bootstrap','/api/work-orders/bootstrap','/api/account/security','/api/files','/api/finance/ledger?projectId='+projects[i].id,'/api/design-review?projectId='+projects[i].id];
+   for(const r of reads)await ok(r,'GET',undefined,actor);
+   task=await ok('/api/tasks/'+task.id,'PATCH',{version:task.version,description:'تغییر همزمان '+round+' توسط '+i,status:round%2?'IN_REVIEW':'IN_PROGRESS',...(round%2?{}:{statusReason:'بازبینی مجدد آزمایشی'})},actor);
+   await ok('/api/timeEntries','POST',{projectId:projects[i].id,taskId:task.id,employeeId:actor.user.id,date:day,hours:.25,description:'audit-load-'+i+'-'+round},actor);expected.timeEntries++;
+   await ok('/api/chat/conversations/'+actors[(i+1)%10].user.id+'/messages','POST',{text:'پیام آزمایشی '+i+'-'+round,clientId:crypto.randomUUID(),style:{fontFamily:'vazir',fontSize:16,color:'#123456'}},actor);expected.messages++;
+   if(round%4===0){const file=await ok('/api/files','POST',{projectId:projects[i].id,scope:'PROJECT',name:'load-'+i+'-'+round+'.txt',description:'سند آزمایشی همزمان',base64:Buffer.from('parallel synthetic '+i+' '+round).toString('base64')},actor);expected.uploaded++;const preview=await api('/api/files/'+file.id+'/preview','GET',undefined,actor);assert.equal(preview.status,200);assert.match(preview.bytes.toString(),/parallel synthetic/);}
+   if(round===5){await ok('/api/expenses','POST',{projectId:projects[i].id,title:'هزینه حین بار',date:day,currency:'IRR',amount:'1234'},actor);await ok('/api/receipts','POST',cash(projects[i],1234),actor);}
+   await nap(35);
+  }
+ }));
+ const data=readTestState(scratch);assert.equal(data.timeEntries.length,expected.timeEntries);assert.equal(data.chat.messages.length,expected.messages);assert.equal(data.files.length,10+expected.uploaded);for(let i=0;i<10;i++){const row=data.tasks.find(t=>t.id===tasks[i].id);assert.equal(row.version,13);assert.equal(row.description,'تغییر همزمان 11 توسط '+i);assert.equal(data.timeEntries.filter(t=>t.employeeId===actors[i].user.id).reduce((n,t)=>n+t.hours,0),3);const ledger=await ok('/api/finance/ledger?projectId='+projects[i].id,'GET',undefined,actors[i]);assert.equal(ledger.totals.balance,'950000');}
+ report.phases.push({name:phase,durationMs:Math.round(performance.now()-t),...summary(report.requests.slice(startIndex)),expected,ratePerSecond:+((report.requests.length-startIndex)/((performance.now()-t)/1000)).toFixed(2),stateBytes:fs.statSync(path.join(scratch,'office.db')).size});
+}
+async function races(){phase='race-invariants';
+ const m=report.sharedMeeting;
+ const edits=await Promise.all(actors.map((a,i)=>api('/api/meetings/'+m.id,'PATCH',{version:m.version,title:'Concurrent winner '+i},a)));
+ assert.equal(edits.filter(r=>r.status===200).length,1);assert.equal(edits.filter(r=>r.status===409).length,9);report.versionRace={success:1,conflict:9};
+ const financial=await Promise.all(actors.map(a=>api('/api/receipts','POST',cash({id:report.sharedProjectId},150000),a)));
+ assert.equal(financial.filter(r=>r.status===201).length,6);assert.equal(financial.filter(r=>r.status===400&&r.data.code==='FINANCE_ALLOCATION_EXCEEDED').length,4);
+ const ledger=await ok('/api/finance/ledger?projectId='+report.sharedProjectId);assert.equal(ledger.totals.credit,'900000');assert.equal(ledger.totals.balance,'100000');report.financialRace={accepted:6,rejected:4,credit:'900000',balance:'100000'};
+ const peer=actors[1].user.id,input={text:'Idempotent simultaneous retry',clientId:crypto.randomUUID()};
+ const duplicate=await Promise.all(Array.from({length:10},()=>ok('/api/chat/conversations/'+peer+'/messages','POST',input)));assert.equal(new Set(duplicate.map(m=>m.id)).size,1);report.chatRetry={attempts:10,storedMessages:1};
+ await Promise.all(orderList.map(async order=>{const assignee=actors.find(a=>a.user.id===order.assigneeId);assert.ok(assignee);const reportInput={version:order.version,revision:order.revision,items:order.items.map((item,k)=>({id:item.id,status:k?'NOT_DONE':'DONE',note:k?'منتظر اطلاعات ساختگی هستم':''}))};const r=await ok('/api/work-orders/'+order.id+'/report','POST',reportInput,assignee);assert.equal(r.version,2);}));
+ assert.equal((await ok('/api/work-orders/bootstrap')).unreadReports,9);
+}
+async function browserWork(){phase='browser-ten-users';const bundled=process.env.PLAYWRIGHT_MODULE;if(!bundled)throw Error('PLAYWRIGHT_MODULE is required for browser audit');const{chromium}=require(bundled);browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',args:['--disable-background-networking','--no-first-run']});
+ const tabs=await Promise.all(actors.map(async(actor,i)=>{const context=await browser.newContext({viewport:{width:i%2?1365:1440,height:980},reducedMotion:'reduce'}),pair=actor.cookie.split('=');await context.addCookies([{name:pair[0],value:pair.slice(1).join('='),url:base,httpOnly:true,sameSite:'Strict'}]);const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>report.browser.pageErrors.push({user:i,error:e.message}));page.on('console',m=>{if(m.type()==='error')report.browser.consoleErrors.push({user:i,text:m.text(),url:m.location().url});});page.on('requestfailed',r=>{if(!['net::ERR_ABORTED'].includes(r.failure()?.errorText))report.browser.requestFailures.push({user:i,path:new URL(r.url()).pathname,error:r.failure()?.errorText});});page.on('response',r=>{if(r.status()>=400)report.browser.unexpectedResponses.push({user:i,path:new URL(r.url()).pathname,status:r.status()});});await page.goto(base);await page.waitForFunction(()=>window.AO?.user&&!document.getElementById('appShell').hidden);await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));return{page,context,actor,i};}));report.browser.simultaneousContexts=tabs.length;
+ const views=['dashboard','projects','project','tasks','documents','clients','contacts','finance','ledger','time','meetings','reports','operations','designReview','today','work-orders','security','profile','chat','about'];
+ await Promise.all(tabs.map(async({page,actor,i})=>{for(const view of views){const t=performance.now();const actual=await page.evaluate(({view,projectId})=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());AO.state.projectId=projectId;AO.state.financeProjectId=projectId;AO.navigate(view,projectId);return AO.state.view;},{view,projectId:projects[i].id});await page.waitForTimeout(160);const content=await page.locator('#main').innerText();report.browser.navigations.push({user:i,view,actual,ms:Math.round(performance.now()-t),chars:content.length});assert.ok(content.trim().length>10,'Empty view '+i+' '+view);assert.doesNotMatch(content,/A\.workdays is not a function|is not a function|Cannot read properties|مسیر دستور کار یافت نشد/);}
+  if(i===0){for(const view of ['team','settings','access','backups','trash']){await page.evaluate(view=>AO.navigate(view),view);await page.waitForTimeout(180);assert.ok((await page.locator('#main').innerText()).trim().length>10);report.browser.navigations.push({user:i,view,actual:view});}}
+  else{const restricted=await page.evaluate(()=>({settings:document.querySelectorAll('#navigation [data-view="settings"]').length,team:document.querySelectorAll('#navigation [data-view="team"]').length}));assert.deepEqual(restricted,{settings:0,team:0});}
+ }));
+ // Each of ten clients watches a conversation while a different user sends to it.
+ await Promise.all(tabs.map(async({page,i})=>{await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());AO.navigate('chat');});const from=actors[(i+9)%10].user.id;await page.locator('[data-chat-peer="'+from+'"]').waitFor();await page.locator('[data-chat-peer="'+from+'"]').click();}));
+ await Promise.all(tabs.map(async({page,i})=>{const sender=actors[(i+9)%10],text='LiveAudit-'+crypto.randomUUID(),t=performance.now();await ok('/api/chat/conversations/'+actors[i].user.id+'/messages','POST',{text,clientId:crypto.randomUUID()},sender);await page.getByText(text,{exact:true}).waitFor({timeout:10000});report.browser.delivery.push({recipient:i,ms:Math.round(performance.now()-t)});}));
+ await tabs[0].page.screenshot({path:path.join(out,'ten-users-chat.png'),fullPage:true});
+ assert.deepEqual(report.browser.pageErrors,[]);assert.deepEqual(report.browser.consoleErrors,[]);assert.deepEqual(report.browser.requestFailures,[]);assert.deepEqual(report.browser.unexpectedResponses,[]);
+ report.browser.passed=true;await browser.close();browser=null;
+}
+async function restartCheck(){phase='restart';const before=readTestState(scratch);await stop();await start();const stale=await api('/api/data','GET',undefined,owner);assert.equal(stale.status,401);actors=await Promise.all(actors.map(login));owner=actors[0];const after=readTestState(scratch);for(const c of ['projects','tasks','timeEntries','receipts','files','meetings'])assert.deepEqual(after[c],before[c],c+' lost data after restart');assert.deepEqual(after.chat.messages,before.chat.messages);const stripDefaults=rows=>rows.map(row=>{const copy=structuredClone(row);if(copy.deletedAt===null)delete copy.deletedAt;return copy;});assert.deepEqual(stripDefaults(after.workOrders.orders),stripDefaults(before.workOrders.orders));await Promise.all(actors.map(a=>ok('/api/data','GET',undefined,a)));report.persistence={passed:true,collections:8,activeSessions:10};}
+(async()=>{try{await start();await check('Seed isolated office and authenticate ten distinct users concurrently',seed);await check('Ten concurrent users read and write all shared business modules without lost writes',runLoad);await check('Concurrent edits, debt ceilings, message idempotency and nine work-order reports',races);await check('Ten active browser sessions navigate every permitted module and receive live chat',browserWork);await check('Committed business data survives restart and all ten users can sign in again',restartCheck);assert.equal(stderr,'');report.passed=true;}
+ catch(e){report.passed=false;report.failure={message:e.message,stack:e.stack,stderr};console.error(e.stack);process.exitCode=1;}
+ finally{if(browser)await browser.close().catch(()=>{});await stop();report.finishedAt=new Date().toISOString();report.overall=summary(report.requests);report.endpointMetrics=Object.values(report.requests.reduce((m,r)=>{const key=r.method+' '+r.path;(m[key]??={method:r.method,path:r.path,samples:[]}).samples.push(r);return m;},{})).map(({samples,...rest})=>({...rest,...summary(samples)}));fs.writeFileSync(path.join(out,'load.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({passed:report.passed,checks:report.checks,phases:report.phases,browser:{navigations:report.browser.navigations.length,contexts:report.browser.simultaneousContexts,delivery:report.browser.delivery,pageErrors:report.browser.pageErrors,consoleErrors:report.browser.consoleErrors,unexpectedResponses:report.browser.unexpectedResponses},failure:report.failure},null,2));}
+})();

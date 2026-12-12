@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light">
+  <title>دفتر معماری · نمونه طراحی نسخه اول</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" id="skipLink">رفتن به محتوای اصلی</a>
+  <aside class="sidebar" id="sidebar" aria-label="راهبری اصلی">
+    <a class="brand" href="#dashboard" aria-label="دفتر معماری"><span class="brand-mark" aria-hidden="true">A<span>O</span></span><span>دفتر معماری<small id="brandCaption">فضای کار دفتر معماری</small></span></a>
+    <div class="workspace"><span class="workspace-icon" aria-hidden="true">س</span><span id="workspaceName">استودیو نمونه<small id="workspaceCaption">محیط طراحی نسخه اول</small></span><span class="workspace-chevron" aria-hidden="true">⌄</span></div>
+    <div class="nav-caption" id="navCaption">فضای کار</div>
+    <nav id="navigation"></nav>
+    <div class="sidebar-bottom"><div class="server-state"><span class="status-dot"></span><span id="serverTitle">استقرار ترکیبی<small id="serverCaption">مرجع داده: سرور دفتر</small></span><span class="server-chip">V1</span></div><div class="profile"><div class="avatar">د</div><span id="profileName">مدیر دفتر نمونه<small id="profileRole">نمایش نقش: مالک</small></span><span aria-hidden="true">⋯</span></div></div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="application">
+    <header class="topbar">
+      <button class="icon-button menu-button" id="menuButton" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="باز کردن راهبری">☰</button>
+      <div class="breadcrumb"><span id="topWorkspace">فضای کار</span><span aria-hidden="true">/</span><strong id="breadcrumbTitle">نمای کلی</strong></div>
+      <div class="top-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input type="search" id="globalSearch" placeholder="جستجو در این صفحه…" aria-label="جستجو در این صفحه"><kbd>/</kbd></label><label class="language-control"><span class="sr-only" id="languageLabel">زبان</span><select id="languageSelect" aria-label="زبان"><option value="fa">فارسی</option><option value="en">English</option></select></label><button class="icon-button notification-button" data-view="notifications" type="button" id="notificationButton" aria-label="اعلان‌ها">♧<span class="notification-dot"></span></button></div>
+    </header>
+    <div class="prototype-banner" role="note"><span class="prototype-label" id="prototypeLabel">نمونه تعاملی</span><span id="prototypeText">داده‌ها ساختگی‌اند؛ تغییرات فقط تا بستن صفحه در حافظه همین تب می‌مانند و به سرور ارسال نمی‌شوند.</span></div>
+    <main id="main" tabindex="-1"></main>
+    <footer class="app-footer"><span id="footerText">دفتر معماری · طراحی اجرایی نسخه اول</span><label><span id="stateLabel">نمایش حالت:</span><select id="stateSelect"><option value="normal">عادی</option><option value="empty">بدون داده</option><option value="error">خطای سرویس</option><option value="forbidden">بدون مجوز</option><option value="conflict">تعارض ویرایش</option></select></label></footer>
+  </div>
+  <dialog id="projectDialog" aria-labelledby="dialogTitle" aria-describedby="dialogDescription"><form id="projectForm"><div class="dialog-heading"><div><span class="eyebrow" id="dialogEyebrow">پروژه جدید · نمایشی</span><h2 id="dialogTitle">شروع یک پروژه تازه</h2></div><button type="button" class="icon-button" id="closeDialog" aria-label="بستن">×</button></div><p id="dialogDescription" class="muted">این فرم فقط یک پروژه نمونه به همین صفحه اضافه می‌کند.</p><div class="form-grid"><label><span id="projectNameLabel">نام پروژه</span><input name="name" id="projectName" required minlength="2" maxlength="160" autocomplete="off"></label><label><span id="projectCodeLabel">کد پروژه</span><input name="code" id="projectCode" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,39}" maxlength="40" dir="ltr" placeholder="AO-105"></label><label><span id="projectClientLabel">مشتری</span><select name="client" id="projectClient"><option value="0">گروه توسعه نمونه</option><option value="1">خانواده نمونه</option><option value="2">شرکت سازه نمونه</option></select></label><label><span id="projectCurrencyLabel">واحد پول</span><select name="currency" dir="ltr"><option value="IRR">IRR — ریال</option><option value="EUR">EUR — Euro</option><option value="USD">USD — US Dollar</option></select></label></div><p id="formError" class="form-error" role="alert" hidden></p><div class="dialog-actions"><button type="button" class="button secondary" id="cancelDialog">انصراف</button><button type="submit" class="button primary" id="createProjectButton">افزودن به نمونه</button></div></form></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

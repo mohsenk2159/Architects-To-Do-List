@@ -1,0 +1,19 @@
+{
+  "designVersion": "1.0.0",
+  "status": "design-not-deployed",
+  "authority": {
+    "scope": "tenant",
+    "singleWriter": true,
+    "identityFields": ["primaryDeploymentId", "authorityEpoch"],
+    "allowBrowserOfflineWrites": false,
+    "bidirectionalDatabaseSync": false,
+    "cutoverRequiresOldWriterFencing": true
+  },
+  "profiles": {
+    "CLOUD": { "webApiWorker": "cloud", "postgres": "cloud", "objects": "cloud", "identity": "approved-cloud-oidc", "requiresWanForLanUsers": true },
+    "PRIVATE": { "webApiWorker": "office", "postgres": "office", "objects": "office", "identity": "office-oidc", "requiresWanForLanUsers": false },
+    "HYBRID": { "webApiWorker": "office", "postgres": "office", "objects": "office", "identity": "office-oidc", "requiresWanForLanUsers": false, "cloudControl": "optional-outbound-release-and-health-only", "cloudHeartbeatDefault": false, "remoteAccess": "managed-gateway-or-vpn-to-same-data-plane" }
+  },
+  "languageCatalogs": [{ "locale": "fa", "direction": "rtl" }, { "locale": "en", "direction": "ltr" }],
+  "targetsNotMeasurements": { "rpoMinutes": 15, "rtoHours": 4, "availabilityMonthlyPercent": 99.5 }
+}

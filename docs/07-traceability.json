@@ -1,0 +1,4210 @@
+{
+  "version": "1.0.0",
+  "date": "2026-12-06",
+  "scope": "Aligned full traceability matrix covering local persistent JSON/SQLite runtime implementation and PostgreSQL V1 architecture.",
+  "sources": {
+    "srs": "docs/01-SRS.fa.md",
+    "prisma": "prisma/schema.prisma",
+    "openapi": "api/openapi.json",
+    "pages": "docs/04-pages.fa.md",
+    "acceptance": "docs/06-delivery-and-tests.fa.md"
+  },
+  "summary": {
+    "requirementCount": 30,
+    "mappedRequirements": 30,
+    "modelCount": 32,
+    "operationCount": 115,
+    "pageSectionCount": 18,
+    "acceptanceScenarioCount": 25,
+    "backendTestsRun": 0,
+    "crossLayerBindings": {
+      "invitationVersion": true,
+      "contactTimestamps": true,
+      "phaseTimestamps": true,
+      "invoiceNotes": true,
+      "heartbeatOptIn": true,
+      "meetingActionAssignee": true,
+      "documentAccessClass": true
+    },
+    "structuralErrors": []
+  },
+  "apiQualityChecks": {
+    "localReferencesChecked": 1764,
+    "enumsCompared": 12,
+    "inputFieldLimitsCompared": 15,
+    "mutationCount": 65,
+    "mutationChecks": [
+      {
+        "operationId": "logout",
+        "concurrency": "locked lifecycle/read capability",
+        "versionFields": [],
+        "rule": "Naturally idempotent conditional active->revoked state, no version."
+      },
+      {
+        "operationId": "updateMyPreferences",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateUserRoles",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "suspendUser",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "reactivateUser",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "transferOwnership",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createInvitation",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "revokeInvitation",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "acceptInvitation",
+        "concurrency": "locked lifecycle/read capability",
+        "versionFields": [],
+        "rule": "Conditional PENDING + expiresAt plus token hash. No optimistic version; one-use lifecycle. Retried successful acceptance can use app session with same key and accepted actor binding."
+      },
+      {
+        "operationId": "updateSettings",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createClient",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateClient",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "archiveClient",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createContact",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateContact",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "archiveContact",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createProject",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateProject",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "transitionProject",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "addProjectMember",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "projectVersion"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateProjectMember",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "projectVersion"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "removeProjectMember",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "projectVersion"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createPhase",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updatePhase",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createTask",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateTask",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "transitionTask",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createTaskComment",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateTaskComment",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "deleteTaskComment",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createDocument",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateDocument",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Lock Document, compare version, verify no upload/version when changing accessClass; update metadata+version+audit in one transaction."
+      },
+      {
+        "operationId": "initiateDocumentUpload",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "documentVersion"
+        ],
+        "rule": "Lock Tenant quota, then Document, compare documentVersion, create durable15-minute UploadSession reservation and audit. Number allocation+Document.version increment occurs at finalization."
+      },
+      {
+        "operationId": "publishDocumentVersion",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "documentVersion"
+        ],
+        "rule": "Lock parent Document, compare documentVersion and increment parent; publication monotone for this immutable version only."
+      },
+      {
+        "operationId": "createDocumentDownload",
+        "concurrency": "locked lifecycle/read capability",
+        "versionFields": [],
+        "rule": "Read capability for immutable version, no resource version; ticket issuance audited."
+      },
+      {
+        "operationId": "requestApproval",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "decideApproval",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "cancelApproval",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createContract",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateContractDraft",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "transitionContract",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createInvoice",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateInvoiceDraft",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "issueInvoice",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "voidInvoice",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "recordPayment",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "invoiceVersion"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "reversePayment",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "invoiceVersion"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createExpense",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateExpense",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createTimeEntry",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateTimeEntry",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "submitTimeEntry",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "reviewTimeEntry",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "reopenTimeEntry",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createMeeting",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "updateMeeting",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createMeetingAction",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "convertMeetingActionToTask",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "markNotificationRead",
+        "concurrency": "locked lifecycle/read capability",
+        "versionFields": [],
+        "rule": "Monotone null->readAt, replay same timestamp; no version."
+      },
+      {
+        "operationId": "createExport",
+        "concurrency": "new entity + uniqueness/idempotency",
+        "versionFields": [],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "createExportDownload",
+        "concurrency": "locked lifecycle/read capability",
+        "versionFields": [],
+        "rule": "Immutable snapshot read capability; no version; audited."
+      },
+      {
+        "operationId": "createPortalDocumentDownload",
+        "concurrency": "locked lifecycle/read capability",
+        "versionFields": [],
+        "rule": "Read capability for immutable version, no version."
+      },
+      {
+        "operationId": "decidePortalApproval",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      },
+      {
+        "operationId": "completeDocumentUpload",
+        "concurrency": "locked lifecycle/read capability",
+        "versionFields": [],
+        "rule": "Lock Tenant -> Document -> UploadSession; require INITIATED/unexpired and creator match, verify class authorization, quota and sealed blob, allocate number, insert version(uploadId unique), increment Document.version, mark FINALIZED+outbox. Replay FINALIZED returns same version."
+      },
+      {
+        "operationId": "deleteTimeEntry",
+        "concurrency": "version/CAS",
+        "versionFields": [
+          "version"
+        ],
+        "rule": "Atomic resource version or parent version comparison; stale ->409 VERSION_CONFLICT. Creates use unique constraints + idempotency."
+      }
+    ],
+    "scope": "Local structural and cross-layer checks only; full Swagger validator and runtime checks are separate verification reports."
+  },
+  "assumptions": [
+    {
+      "id": "A-01",
+      "status": "design_assumption",
+      "text": "سامانه مدیریت دفتر معماری is assumed to manage architecture-office work; no prior product baseline was available."
+    },
+    {
+      "id": "A-05",
+      "status": "new_implementation_assumption",
+      "text": "Local/configured SMTP delivers invitations; encrypted outbox envelope, not a plaintext token in DB/log. SRS originally did not specify invitation delivery transport."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "FR-01",
+      "title": "ورود، نشست و ابطال",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Tenant",
+        "User",
+        "UserRole",
+        "Session"
+      ],
+      "operationIds": [
+        "beginLogin",
+        "completeLogin",
+        "getAuthContext",
+        "logout",
+        "getMe",
+        "loginRuntime",
+        "logoutRuntime",
+        "getRuntimeSession",
+        "completeLocalSetup",
+        "resetPasswordOffline",
+        "changeOwnPassword",
+        "generateRecoveryCodes"
+      ],
+      "operations": [
+        {
+          "operationId": "beginLogin",
+          "method": "GET",
+          "path": "/api/v1/auth/login"
+        },
+        {
+          "operationId": "completeLogin",
+          "method": "GET",
+          "path": "/api/v1/auth/callback"
+        },
+        {
+          "operationId": "getAuthContext",
+          "method": "GET",
+          "path": "/api/v1/auth/context"
+        },
+        {
+          "operationId": "logout",
+          "method": "POST",
+          "path": "/api/v1/auth/logout"
+        },
+        {
+          "operationId": "getMe",
+          "method": "GET",
+          "path": "/api/v1/me"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-01",
+          "routes": [
+            "/{locale}/login"
+          ]
+        },
+        {
+          "pageId": "P-16",
+          "routes": [
+            "/{locale}/settings"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-06",
+        "AT-07",
+        "AT-23"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "آزمون اختصاصی state/nonce/PKCE، redirect و MFA باید در زمان ساخت افزوده شود."
+    },
+    {
+      "id": "FR-02",
+      "title": "دعوت و پذیرش یک‌بارمصرف",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Invitation",
+        "User",
+        "UserRole",
+        "Session",
+        "OutboxEvent",
+        "IdempotencyRecord"
+      ],
+      "operationIds": [
+        "listInvitations",
+        "createInvitation",
+        "revokeInvitation",
+        "acceptInvitation"
+      ],
+      "operations": [
+        {
+          "operationId": "listInvitations",
+          "method": "GET",
+          "path": "/api/v1/invitations"
+        },
+        {
+          "operationId": "createInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations"
+        },
+        {
+          "operationId": "revokeInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations/{invitationId}/revoke"
+        },
+        {
+          "operationId": "acceptInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations/accept"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-02",
+          "routes": [
+            "/{locale}/invitations/accept"
+          ]
+        },
+        {
+          "pageId": "P-15",
+          "routes": [
+            "/{locale}/team"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-07",
+        "AT-18",
+        "AT-19"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "تحویل واقعی SMTP و پاک‌سازی envelope باید با کانال انتخاب‌شده آزموده شود."
+    },
+    {
+      "id": "FR-03",
+      "title": "تنظیمات دفتر و پیش‌فرض‌ها",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Tenant",
+        "User",
+        "AuditEvent"
+      ],
+      "operationIds": [
+        "getSettings",
+        "updateSettings",
+        "getBranding",
+        "updateOfficeConfig",
+        "getChatSettings",
+        "updateChatSettings"
+      ],
+      "operations": [
+        {
+          "operationId": "getSettings",
+          "method": "GET",
+          "path": "/api/v1/settings"
+        },
+        {
+          "operationId": "updateSettings",
+          "method": "PATCH",
+          "path": "/api/v1/settings"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-03",
+          "routes": [
+            "/{locale}/setup"
+          ]
+        },
+        {
+          "pageId": "P-16",
+          "routes": [
+            "/{locale}/settings"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-22",
+        "AT-23"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "تست اختصاصی validation تنظیمات timezone/retention/currency و حفظ پیش‌فرض سابقه لازم است.",
+      "operationalSurface": "Initial Tenant/OWNER provisioning is a local bootstrap command per architecture, not a public API."
+    },
+    {
+      "id": "FR-04",
+      "title": "جداسازی سازمان، پروژه و نقش",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Tenant",
+        "User",
+        "UserRole",
+        "ProjectMember",
+        "Client",
+        "Document",
+        "Session"
+      ],
+      "operationIds": [
+        "beginLogin",
+        "completeLogin",
+        "getAuthContext",
+        "logout",
+        "getMe",
+        "updateMyPreferences",
+        "listUsers",
+        "updateUserRoles",
+        "suspendUser",
+        "reactivateUser",
+        "transferOwnership",
+        "listInvitations",
+        "createInvitation",
+        "revokeInvitation",
+        "acceptInvitation",
+        "getSettings",
+        "updateSettings",
+        "listClients",
+        "createClient",
+        "getClient",
+        "updateClient",
+        "archiveClient",
+        "listContacts",
+        "createContact",
+        "updateContact",
+        "archiveContact",
+        "listProjects",
+        "createProject",
+        "getProject",
+        "updateProject",
+        "transitionProject",
+        "listProjectMembers",
+        "addProjectMember",
+        "updateProjectMember",
+        "removeProjectMember",
+        "listPhases",
+        "createPhase",
+        "updatePhase",
+        "listTasks",
+        "createTask",
+        "getTask",
+        "updateTask",
+        "transitionTask",
+        "listTaskComments",
+        "createTaskComment",
+        "updateTaskComment",
+        "deleteTaskComment",
+        "listDocuments",
+        "createDocument",
+        "getDocument",
+        "updateDocument",
+        "listDocumentVersions",
+        "initiateDocumentUpload",
+        "publishDocumentVersion",
+        "createDocumentDownload",
+        "listApprovals",
+        "requestApproval",
+        "decideApproval",
+        "cancelApproval",
+        "listContracts",
+        "createContract",
+        "getContract",
+        "updateContractDraft",
+        "transitionContract",
+        "listInvoices",
+        "createInvoice",
+        "getInvoice",
+        "updateInvoiceDraft",
+        "issueInvoice",
+        "voidInvoice",
+        "listPayments",
+        "recordPayment",
+        "reversePayment",
+        "listExpenses",
+        "createExpense",
+        "updateExpense",
+        "listTimeEntries",
+        "createTimeEntry",
+        "updateTimeEntry",
+        "submitTimeEntry",
+        "reviewTimeEntry",
+        "reopenTimeEntry",
+        "listMeetings",
+        "createMeeting",
+        "getMeeting",
+        "updateMeeting",
+        "createMeetingAction",
+        "convertMeetingActionToTask",
+        "listNotifications",
+        "markNotificationRead",
+        "getDashboard",
+        "getProjectReport",
+        "createExport",
+        "getExport",
+        "createExportDownload",
+        "listAuditEvents",
+        "getDeploymentStatus",
+        "getLiveness",
+        "getReadiness",
+        "getPortalDashboard",
+        "listPortalProjects",
+        "getPortalProject",
+        "listPortalDocuments",
+        "createPortalDocumentDownload",
+        "listPortalApprovals",
+        "decidePortalApproval",
+        "listPortalInvoices",
+        "getPortalInvoice",
+        "listPortalContracts",
+        "completeDocumentUpload",
+        "deleteTimeEntry",
+        "listAssignedApprovals",
+        "listAccessibleMeetings",
+        "listApprovalReviewers",
+        "listFinanceProjects"
+      ],
+      "operations": [
+        {
+          "operationId": "beginLogin",
+          "method": "GET",
+          "path": "/api/v1/auth/login"
+        },
+        {
+          "operationId": "completeLogin",
+          "method": "GET",
+          "path": "/api/v1/auth/callback"
+        },
+        {
+          "operationId": "getAuthContext",
+          "method": "GET",
+          "path": "/api/v1/auth/context"
+        },
+        {
+          "operationId": "logout",
+          "method": "POST",
+          "path": "/api/v1/auth/logout"
+        },
+        {
+          "operationId": "getMe",
+          "method": "GET",
+          "path": "/api/v1/me"
+        },
+        {
+          "operationId": "updateMyPreferences",
+          "method": "PATCH",
+          "path": "/api/v1/me/preferences"
+        },
+        {
+          "operationId": "listUsers",
+          "method": "GET",
+          "path": "/api/v1/users"
+        },
+        {
+          "operationId": "updateUserRoles",
+          "method": "PATCH",
+          "path": "/api/v1/users/{userId}/roles"
+        },
+        {
+          "operationId": "suspendUser",
+          "method": "POST",
+          "path": "/api/v1/users/{userId}/suspend"
+        },
+        {
+          "operationId": "reactivateUser",
+          "method": "POST",
+          "path": "/api/v1/users/{userId}/reactivate"
+        },
+        {
+          "operationId": "transferOwnership",
+          "method": "POST",
+          "path": "/api/v1/settings/transfer-ownership"
+        },
+        {
+          "operationId": "listInvitations",
+          "method": "GET",
+          "path": "/api/v1/invitations"
+        },
+        {
+          "operationId": "createInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations"
+        },
+        {
+          "operationId": "revokeInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations/{invitationId}/revoke"
+        },
+        {
+          "operationId": "acceptInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations/accept"
+        },
+        {
+          "operationId": "getSettings",
+          "method": "GET",
+          "path": "/api/v1/settings"
+        },
+        {
+          "operationId": "updateSettings",
+          "method": "PATCH",
+          "path": "/api/v1/settings"
+        },
+        {
+          "operationId": "listClients",
+          "method": "GET",
+          "path": "/api/v1/clients"
+        },
+        {
+          "operationId": "createClient",
+          "method": "POST",
+          "path": "/api/v1/clients"
+        },
+        {
+          "operationId": "getClient",
+          "method": "GET",
+          "path": "/api/v1/clients/{clientId}"
+        },
+        {
+          "operationId": "updateClient",
+          "method": "PATCH",
+          "path": "/api/v1/clients/{clientId}"
+        },
+        {
+          "operationId": "archiveClient",
+          "method": "POST",
+          "path": "/api/v1/clients/{clientId}/archive"
+        },
+        {
+          "operationId": "listContacts",
+          "method": "GET",
+          "path": "/api/v1/clients/{clientId}/contacts"
+        },
+        {
+          "operationId": "createContact",
+          "method": "POST",
+          "path": "/api/v1/clients/{clientId}/contacts"
+        },
+        {
+          "operationId": "updateContact",
+          "method": "PATCH",
+          "path": "/api/v1/contacts/{contactId}"
+        },
+        {
+          "operationId": "archiveContact",
+          "method": "POST",
+          "path": "/api/v1/contacts/{contactId}/archive"
+        },
+        {
+          "operationId": "listProjects",
+          "method": "GET",
+          "path": "/api/v1/projects"
+        },
+        {
+          "operationId": "createProject",
+          "method": "POST",
+          "path": "/api/v1/projects"
+        },
+        {
+          "operationId": "getProject",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}"
+        },
+        {
+          "operationId": "updateProject",
+          "method": "PATCH",
+          "path": "/api/v1/projects/{projectId}"
+        },
+        {
+          "operationId": "transitionProject",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/transition"
+        },
+        {
+          "operationId": "listProjectMembers",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/members"
+        },
+        {
+          "operationId": "addProjectMember",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/members"
+        },
+        {
+          "operationId": "updateProjectMember",
+          "method": "PATCH",
+          "path": "/api/v1/projects/{projectId}/members/{userId}"
+        },
+        {
+          "operationId": "removeProjectMember",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/members/{userId}/remove"
+        },
+        {
+          "operationId": "listPhases",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/phases"
+        },
+        {
+          "operationId": "createPhase",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/phases"
+        },
+        {
+          "operationId": "updatePhase",
+          "method": "PATCH",
+          "path": "/api/v1/phases/{phaseId}"
+        },
+        {
+          "operationId": "listTasks",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/tasks"
+        },
+        {
+          "operationId": "createTask",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/tasks"
+        },
+        {
+          "operationId": "getTask",
+          "method": "GET",
+          "path": "/api/v1/tasks/{taskId}"
+        },
+        {
+          "operationId": "updateTask",
+          "method": "PATCH",
+          "path": "/api/v1/tasks/{taskId}"
+        },
+        {
+          "operationId": "transitionTask",
+          "method": "POST",
+          "path": "/api/v1/tasks/{taskId}/transition"
+        },
+        {
+          "operationId": "listTaskComments",
+          "method": "GET",
+          "path": "/api/v1/tasks/{taskId}/comments"
+        },
+        {
+          "operationId": "createTaskComment",
+          "method": "POST",
+          "path": "/api/v1/tasks/{taskId}/comments"
+        },
+        {
+          "operationId": "updateTaskComment",
+          "method": "PATCH",
+          "path": "/api/v1/task-comments/{commentId}"
+        },
+        {
+          "operationId": "deleteTaskComment",
+          "method": "POST",
+          "path": "/api/v1/task-comments/{commentId}/delete"
+        },
+        {
+          "operationId": "listDocuments",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/documents"
+        },
+        {
+          "operationId": "createDocument",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/documents"
+        },
+        {
+          "operationId": "getDocument",
+          "method": "GET",
+          "path": "/api/v1/documents/{documentId}"
+        },
+        {
+          "operationId": "updateDocument",
+          "method": "PATCH",
+          "path": "/api/v1/documents/{documentId}"
+        },
+        {
+          "operationId": "listDocumentVersions",
+          "method": "GET",
+          "path": "/api/v1/documents/{documentId}/versions"
+        },
+        {
+          "operationId": "initiateDocumentUpload",
+          "method": "POST",
+          "path": "/api/v1/documents/{documentId}/versions"
+        },
+        {
+          "operationId": "publishDocumentVersion",
+          "method": "POST",
+          "path": "/api/v1/document-versions/{versionId}/publish"
+        },
+        {
+          "operationId": "createDocumentDownload",
+          "method": "POST",
+          "path": "/api/v1/document-versions/{versionId}/download"
+        },
+        {
+          "operationId": "listApprovals",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/approvals"
+        },
+        {
+          "operationId": "requestApproval",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/approvals"
+        },
+        {
+          "operationId": "decideApproval",
+          "method": "POST",
+          "path": "/api/v1/approvals/{approvalId}/decision"
+        },
+        {
+          "operationId": "cancelApproval",
+          "method": "POST",
+          "path": "/api/v1/approvals/{approvalId}/cancel"
+        },
+        {
+          "operationId": "listContracts",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/contracts"
+        },
+        {
+          "operationId": "createContract",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/contracts"
+        },
+        {
+          "operationId": "getContract",
+          "method": "GET",
+          "path": "/api/v1/contracts/{contractId}"
+        },
+        {
+          "operationId": "updateContractDraft",
+          "method": "PATCH",
+          "path": "/api/v1/contracts/{contractId}"
+        },
+        {
+          "operationId": "transitionContract",
+          "method": "POST",
+          "path": "/api/v1/contracts/{contractId}/transition"
+        },
+        {
+          "operationId": "listInvoices",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/invoices"
+        },
+        {
+          "operationId": "createInvoice",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/invoices"
+        },
+        {
+          "operationId": "getInvoice",
+          "method": "GET",
+          "path": "/api/v1/invoices/{invoiceId}"
+        },
+        {
+          "operationId": "updateInvoiceDraft",
+          "method": "PATCH",
+          "path": "/api/v1/invoices/{invoiceId}"
+        },
+        {
+          "operationId": "issueInvoice",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/issue"
+        },
+        {
+          "operationId": "voidInvoice",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/void"
+        },
+        {
+          "operationId": "listPayments",
+          "method": "GET",
+          "path": "/api/v1/invoices/{invoiceId}/payments"
+        },
+        {
+          "operationId": "recordPayment",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/payments"
+        },
+        {
+          "operationId": "reversePayment",
+          "method": "POST",
+          "path": "/api/v1/payments/{paymentId}/reverse"
+        },
+        {
+          "operationId": "listExpenses",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/expenses"
+        },
+        {
+          "operationId": "createExpense",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/expenses"
+        },
+        {
+          "operationId": "updateExpense",
+          "method": "PATCH",
+          "path": "/api/v1/expenses/{expenseId}"
+        },
+        {
+          "operationId": "listTimeEntries",
+          "method": "GET",
+          "path": "/api/v1/time-entries"
+        },
+        {
+          "operationId": "createTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries"
+        },
+        {
+          "operationId": "updateTimeEntry",
+          "method": "PATCH",
+          "path": "/api/v1/time-entries/{entryId}"
+        },
+        {
+          "operationId": "submitTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/submit"
+        },
+        {
+          "operationId": "reviewTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/review"
+        },
+        {
+          "operationId": "reopenTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/reopen"
+        },
+        {
+          "operationId": "listMeetings",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/meetings"
+        },
+        {
+          "operationId": "createMeeting",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/meetings"
+        },
+        {
+          "operationId": "getMeeting",
+          "method": "GET",
+          "path": "/api/v1/meetings/{meetingId}"
+        },
+        {
+          "operationId": "updateMeeting",
+          "method": "PATCH",
+          "path": "/api/v1/meetings/{meetingId}"
+        },
+        {
+          "operationId": "createMeetingAction",
+          "method": "POST",
+          "path": "/api/v1/meetings/{meetingId}/actions"
+        },
+        {
+          "operationId": "convertMeetingActionToTask",
+          "method": "POST",
+          "path": "/api/v1/meeting-actions/{actionId}/task"
+        },
+        {
+          "operationId": "listNotifications",
+          "method": "GET",
+          "path": "/api/v1/notifications"
+        },
+        {
+          "operationId": "markNotificationRead",
+          "method": "POST",
+          "path": "/api/v1/notifications/{notificationId}/read"
+        },
+        {
+          "operationId": "getDashboard",
+          "method": "GET",
+          "path": "/api/v1/dashboard"
+        },
+        {
+          "operationId": "getProjectReport",
+          "method": "GET",
+          "path": "/api/v1/reports/projects"
+        },
+        {
+          "operationId": "createExport",
+          "method": "POST",
+          "path": "/api/v1/exports"
+        },
+        {
+          "operationId": "getExport",
+          "method": "GET",
+          "path": "/api/v1/exports/{exportId}"
+        },
+        {
+          "operationId": "createExportDownload",
+          "method": "POST",
+          "path": "/api/v1/exports/{exportId}/download"
+        },
+        {
+          "operationId": "listAuditEvents",
+          "method": "GET",
+          "path": "/api/v1/audit-events"
+        },
+        {
+          "operationId": "getDeploymentStatus",
+          "method": "GET",
+          "path": "/api/v1/deployment/status"
+        },
+        {
+          "operationId": "getLiveness",
+          "method": "GET",
+          "path": "/api/v1/health/live"
+        },
+        {
+          "operationId": "getReadiness",
+          "method": "GET",
+          "path": "/api/v1/health/ready"
+        },
+        {
+          "operationId": "getPortalDashboard",
+          "method": "GET",
+          "path": "/api/v1/portal/dashboard"
+        },
+        {
+          "operationId": "listPortalProjects",
+          "method": "GET",
+          "path": "/api/v1/portal/projects"
+        },
+        {
+          "operationId": "getPortalProject",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}"
+        },
+        {
+          "operationId": "listPortalDocuments",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}/documents"
+        },
+        {
+          "operationId": "createPortalDocumentDownload",
+          "method": "POST",
+          "path": "/api/v1/portal/document-versions/{versionId}/download"
+        },
+        {
+          "operationId": "listPortalApprovals",
+          "method": "GET",
+          "path": "/api/v1/portal/approvals"
+        },
+        {
+          "operationId": "decidePortalApproval",
+          "method": "POST",
+          "path": "/api/v1/portal/approvals/{approvalId}/decision"
+        },
+        {
+          "operationId": "listPortalInvoices",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}/invoices"
+        },
+        {
+          "operationId": "getPortalInvoice",
+          "method": "GET",
+          "path": "/api/v1/portal/invoices/{invoiceId}"
+        },
+        {
+          "operationId": "listPortalContracts",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}/contracts"
+        },
+        {
+          "operationId": "completeDocumentUpload",
+          "method": "POST",
+          "path": "/api/v1/uploads/{uploadId}/complete"
+        },
+        {
+          "operationId": "deleteTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/delete"
+        },
+        {
+          "operationId": "listAssignedApprovals",
+          "method": "GET",
+          "path": "/api/v1/approvals"
+        },
+        {
+          "operationId": "listAccessibleMeetings",
+          "method": "GET",
+          "path": "/api/v1/meetings"
+        },
+        {
+          "operationId": "listApprovalReviewers",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/reviewers"
+        },
+        {
+          "operationId": "listFinanceProjects",
+          "method": "GET",
+          "path": "/api/v1/finance/projects"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-01",
+          "routes": [
+            "/{locale}/login"
+          ]
+        },
+        {
+          "pageId": "P-02",
+          "routes": [
+            "/{locale}/invitations/accept"
+          ]
+        },
+        {
+          "pageId": "P-03",
+          "routes": [
+            "/{locale}/setup"
+          ]
+        },
+        {
+          "pageId": "P-04",
+          "routes": [
+            "/{locale}/dashboard"
+          ]
+        },
+        {
+          "pageId": "P-05",
+          "routes": [
+            "/{locale}/clients",
+            "/{locale}/clients/{id}"
+          ]
+        },
+        {
+          "pageId": "P-06",
+          "routes": [
+            "/{locale}/projects"
+          ]
+        },
+        {
+          "pageId": "P-07",
+          "routes": [
+            "/{locale}/projects/{projectId}"
+          ]
+        },
+        {
+          "pageId": "P-08",
+          "routes": [
+            "/{locale}/projects/{projectId}/tasks"
+          ]
+        },
+        {
+          "pageId": "P-09",
+          "routes": [
+            "/{locale}/projects/{projectId}/documents",
+            "/{locale}/projects/{projectId}/documents/{id}"
+          ]
+        },
+        {
+          "pageId": "P-10",
+          "routes": [
+            "/{locale}/approvals"
+          ]
+        },
+        {
+          "pageId": "P-11",
+          "routes": [
+            "/{locale}/finance",
+            "/{locale}/projects/{id}/finance"
+          ]
+        },
+        {
+          "pageId": "P-12",
+          "routes": [
+            "/{locale}/time"
+          ]
+        },
+        {
+          "pageId": "P-13",
+          "routes": [
+            "/{locale}/meetings"
+          ]
+        },
+        {
+          "pageId": "P-14",
+          "routes": [
+            "/{locale}/reports"
+          ]
+        },
+        {
+          "pageId": "P-15",
+          "routes": [
+            "/{locale}/team"
+          ]
+        },
+        {
+          "pageId": "P-16",
+          "routes": [
+            "/{locale}/settings"
+          ]
+        },
+        {
+          "pageId": "P-17",
+          "routes": [
+            "/{locale}/notifications"
+          ]
+        },
+        {
+          "pageId": "P-18",
+          "routes": [
+            "/{locale}/portal",
+            "/{locale}/portal/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-02",
+        "AT-03",
+        "AT-04",
+        "AT-05",
+        "AT-06"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "AT-01 باید به‌صورت parameterized برای همه operationهای داده‌دار گسترش یابد؛ health عمومی داده tenant ندارد."
+    },
+    {
+      "id": "FR-05",
+      "title": "نقش‌ها، تعلیق و مالکیت",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Tenant",
+        "User",
+        "UserRole",
+        "Invitation",
+        "Session",
+        "ProjectMember",
+        "TrashEntry"
+      ],
+      "operationIds": [
+        "listUsers",
+        "updateUserRoles",
+        "suspendUser",
+        "reactivateUser",
+        "transferOwnership",
+        "createEmployee",
+        "updateEmployee",
+        "deleteEmployee",
+        "generateEmergencyKey",
+        "issueEmployeeResetToken"
+      ],
+      "operations": [
+        {
+          "operationId": "listUsers",
+          "method": "GET",
+          "path": "/api/v1/users"
+        },
+        {
+          "operationId": "updateUserRoles",
+          "method": "PATCH",
+          "path": "/api/v1/users/{userId}/roles"
+        },
+        {
+          "operationId": "suspendUser",
+          "method": "POST",
+          "path": "/api/v1/users/{userId}/suspend"
+        },
+        {
+          "operationId": "reactivateUser",
+          "method": "POST",
+          "path": "/api/v1/users/{userId}/reactivate"
+        },
+        {
+          "operationId": "transferOwnership",
+          "method": "POST",
+          "path": "/api/v1/settings/transfer-ownership"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-02",
+          "routes": [
+            "/{locale}/invitations/accept"
+          ]
+        },
+        {
+          "pageId": "P-03",
+          "routes": [
+            "/{locale}/setup"
+          ]
+        },
+        {
+          "pageId": "P-15",
+          "routes": [
+            "/{locale}/team"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-05",
+        "AT-06",
+        "AT-07"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "سناریوی مثبت انتقال اتمی مالکیت و همزمانی دو انتقال باید افزوده شود."
+    },
+    {
+      "id": "FR-06",
+      "title": "مشتری و مخاطبان",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Client",
+        "Contact",
+        "Project",
+        "AuditEvent"
+      ],
+      "operationIds": [
+        "listClients",
+        "createClient",
+        "getClient",
+        "updateClient",
+        "archiveClient",
+        "listContacts",
+        "createContact",
+        "updateContact",
+        "archiveContact"
+      ],
+      "operations": [
+        {
+          "operationId": "listClients",
+          "method": "GET",
+          "path": "/api/v1/clients"
+        },
+        {
+          "operationId": "createClient",
+          "method": "POST",
+          "path": "/api/v1/clients"
+        },
+        {
+          "operationId": "getClient",
+          "method": "GET",
+          "path": "/api/v1/clients/{clientId}"
+        },
+        {
+          "operationId": "updateClient",
+          "method": "PATCH",
+          "path": "/api/v1/clients/{clientId}"
+        },
+        {
+          "operationId": "archiveClient",
+          "method": "POST",
+          "path": "/api/v1/clients/{clientId}/archive"
+        },
+        {
+          "operationId": "listContacts",
+          "method": "GET",
+          "path": "/api/v1/clients/{clientId}/contacts"
+        },
+        {
+          "operationId": "createContact",
+          "method": "POST",
+          "path": "/api/v1/clients/{clientId}/contacts"
+        },
+        {
+          "operationId": "updateContact",
+          "method": "PATCH",
+          "path": "/api/v1/contacts/{contactId}"
+        },
+        {
+          "operationId": "archiveContact",
+          "method": "POST",
+          "path": "/api/v1/contacts/{contactId}/archive"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-05",
+          "routes": [
+            "/{locale}/clients",
+            "/{locale}/clients/{id}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-08"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "CRUD مثبت، نرمال‌سازی و آرشیو مشتری/مخاطب تست اختصاصی پذیرش می‌خواهد."
+    },
+    {
+      "id": "FR-07",
+      "title": "پروژه و قواعد آن",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Project",
+        "Client",
+        "User",
+        "ProjectMember",
+        "AuditEvent"
+      ],
+      "operationIds": [
+        "listProjects",
+        "createProject",
+        "getProject",
+        "updateProject",
+        "transitionProject"
+      ],
+      "operations": [
+        {
+          "operationId": "listProjects",
+          "method": "GET",
+          "path": "/api/v1/projects"
+        },
+        {
+          "operationId": "createProject",
+          "method": "POST",
+          "path": "/api/v1/projects"
+        },
+        {
+          "operationId": "getProject",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}"
+        },
+        {
+          "operationId": "updateProject",
+          "method": "PATCH",
+          "path": "/api/v1/projects/{projectId}"
+        },
+        {
+          "operationId": "transitionProject",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/transition"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-06",
+          "routes": [
+            "/{locale}/projects"
+          ]
+        },
+        {
+          "pageId": "P-07",
+          "routes": [
+            "/{locale}/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-08"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "کد تکراری، تاریخ معکوس و قفل ارز پس از اولین سند مالی باید تست اختصاصی داشته باشند."
+    },
+    {
+      "id": "FR-08",
+      "title": "مراحل و تکمیل پروژه",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Phase",
+        "Project",
+        "Task",
+        "Approval",
+        "ProjectBaseline"
+      ],
+      "operationIds": [
+        "transitionProject",
+        "listPhases",
+        "createPhase",
+        "updatePhase"
+      ],
+      "operations": [
+        {
+          "operationId": "transitionProject",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/transition"
+        },
+        {
+          "operationId": "listPhases",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/phases"
+        },
+        {
+          "operationId": "createPhase",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/phases"
+        },
+        {
+          "operationId": "updatePhase",
+          "method": "PATCH",
+          "path": "/api/v1/phases/{phaseId}"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-07",
+          "routes": [
+            "/{locale}/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-08"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "reorder اتمی با جابه‌جایی position و blockerهای تکمیل هنوز تست اجرایی اختصاصی ندارند."
+    },
+    {
+      "id": "FR-09",
+      "title": "عضویت پروژه",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "ProjectMember",
+        "Project",
+        "User",
+        "UserRole"
+      ],
+      "operationIds": [
+        "listProjectMembers",
+        "addProjectMember",
+        "updateProjectMember",
+        "removeProjectMember"
+      ],
+      "operations": [
+        {
+          "operationId": "listProjectMembers",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/members"
+        },
+        {
+          "operationId": "addProjectMember",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/members"
+        },
+        {
+          "operationId": "updateProjectMember",
+          "method": "PATCH",
+          "path": "/api/v1/projects/{projectId}/members/{userId}"
+        },
+        {
+          "operationId": "removeProjectMember",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/members/{userId}/remove"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-06",
+          "routes": [
+            "/{locale}/projects"
+          ]
+        },
+        {
+          "pageId": "P-07",
+          "routes": [
+            "/{locale}/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-05",
+        "AT-08"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "حذف PM فعلی/مسئول کار باز و انتساب عضو suspended در acceptance افزوده شود."
+    },
+    {
+      "id": "FR-10",
+      "title": "وظیفه و کانبان",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Task",
+        "Phase",
+        "Project",
+        "ProjectMember"
+      ],
+      "operationIds": [
+        "listTasks",
+        "createTask",
+        "getTask",
+        "updateTask",
+        "transitionTask",
+        "createWorkOrder",
+        "editWorkOrder",
+        "deleteWorkOrder",
+        "acknowledgeWorkOrder",
+        "submitWorkOrderReport"
+      ],
+      "operations": [
+        {
+          "operationId": "listTasks",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/tasks"
+        },
+        {
+          "operationId": "createTask",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/tasks"
+        },
+        {
+          "operationId": "getTask",
+          "method": "GET",
+          "path": "/api/v1/tasks/{taskId}"
+        },
+        {
+          "operationId": "updateTask",
+          "method": "PATCH",
+          "path": "/api/v1/tasks/{taskId}"
+        },
+        {
+          "operationId": "transitionTask",
+          "method": "POST",
+          "path": "/api/v1/tasks/{taskId}/transition"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-08",
+          "routes": [
+            "/{locale}/projects/{projectId}/tasks"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-08",
+        "AT-22"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "state machine کامل و مرز assignee/PM نیاز به جدول تست مثبت/منفی اختصاصی دارند."
+    },
+    {
+      "id": "FR-11",
+      "title": "دیدگاه و حذف منطقی",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "TaskComment",
+        "Task",
+        "User",
+        "AuditEvent"
+      ],
+      "operationIds": [
+        "listTaskComments",
+        "createTaskComment",
+        "updateTaskComment",
+        "deleteTaskComment"
+      ],
+      "operations": [
+        {
+          "operationId": "listTaskComments",
+          "method": "GET",
+          "path": "/api/v1/tasks/{taskId}/comments"
+        },
+        {
+          "operationId": "createTaskComment",
+          "method": "POST",
+          "path": "/api/v1/tasks/{taskId}/comments"
+        },
+        {
+          "operationId": "updateTaskComment",
+          "method": "PATCH",
+          "path": "/api/v1/task-comments/{commentId}"
+        },
+        {
+          "operationId": "deleteTaskComment",
+          "method": "POST",
+          "path": "/api/v1/task-comments/{commentId}/delete"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-08",
+          "routes": [
+            "/{locale}/projects/{projectId}/tasks"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-19"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "حد متن، escape و خروجی tombstone دیدگاه حذف‌شده باید مستقل آزموده شوند."
+    },
+    {
+      "id": "FR-12",
+      "title": "آپلود، نسخه و اسکن",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Document",
+        "DocumentVersion",
+        "UploadSession",
+        "Tenant",
+        "OutboxEvent",
+        "DocumentReview",
+        "DesignTextIndex"
+      ],
+      "operationIds": [
+        "listDocuments",
+        "createDocument",
+        "getDocument",
+        "updateDocument",
+        "listDocumentVersions",
+        "initiateDocumentUpload",
+        "createDocumentDownload",
+        "completeDocumentUpload",
+        "uploadFile",
+        "streamFileDownload",
+        "streamFilePreview",
+        "listFileRevisions",
+        "createFileRevision",
+        "queueDesignFileIndex",
+        "searchDesignText"
+      ],
+      "operations": [
+        {
+          "operationId": "listDocuments",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/documents"
+        },
+        {
+          "operationId": "createDocument",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/documents"
+        },
+        {
+          "operationId": "getDocument",
+          "method": "GET",
+          "path": "/api/v1/documents/{documentId}"
+        },
+        {
+          "operationId": "updateDocument",
+          "method": "PATCH",
+          "path": "/api/v1/documents/{documentId}"
+        },
+        {
+          "operationId": "listDocumentVersions",
+          "method": "GET",
+          "path": "/api/v1/documents/{documentId}/versions"
+        },
+        {
+          "operationId": "initiateDocumentUpload",
+          "method": "POST",
+          "path": "/api/v1/documents/{documentId}/versions"
+        },
+        {
+          "operationId": "createDocumentDownload",
+          "method": "POST",
+          "path": "/api/v1/document-versions/{versionId}/download"
+        },
+        {
+          "operationId": "completeDocumentUpload",
+          "method": "POST",
+          "path": "/api/v1/uploads/{uploadId}/complete"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-09",
+          "routes": [
+            "/{locale}/projects/{projectId}/documents",
+            "/{locale}/projects/{projectId}/documents/{id}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-09",
+        "AT-10",
+        "AT-11"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "scan واقعی و checksum/نوع فایل روی object store انتخابی هنوز اجرا نشده‌اند."
+    },
+    {
+      "id": "FR-13",
+      "title": "انتشار نسخه برای مشتری",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Document",
+        "DocumentVersion",
+        "Client",
+        "User"
+      ],
+      "operationIds": [
+        "publishDocumentVersion",
+        "listPortalDocuments",
+        "createPortalDocumentDownload"
+      ],
+      "operations": [
+        {
+          "operationId": "publishDocumentVersion",
+          "method": "POST",
+          "path": "/api/v1/document-versions/{versionId}/publish"
+        },
+        {
+          "operationId": "listPortalDocuments",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}/documents"
+        },
+        {
+          "operationId": "createPortalDocumentDownload",
+          "method": "POST",
+          "path": "/api/v1/portal/document-versions/{versionId}/download"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-09",
+          "routes": [
+            "/{locale}/projects/{projectId}/documents",
+            "/{locale}/projects/{projectId}/documents/{id}"
+          ]
+        },
+        {
+          "pageId": "P-18",
+          "routes": [
+            "/{locale}/portal",
+            "/{locale}/portal/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-04",
+        "AT-06",
+        "AT-11"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "طبقه FINANCE هرگز publish/portal نمی‌شود؛ آزمون اختصاصی هر سه accessClass لازم است."
+    },
+    {
+      "id": "FR-14",
+      "title": "درخواست و تصمیم تأیید",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Approval",
+        "Document",
+        "DocumentVersion",
+        "User",
+        "ProjectMember",
+        "DocumentReview",
+        "DesignReviewIssue"
+      ],
+      "operationIds": [
+        "listApprovals",
+        "requestApproval",
+        "decideApproval",
+        "cancelApproval",
+        "listPortalApprovals",
+        "decidePortalApproval",
+        "listAssignedApprovals",
+        "listApprovalReviewers",
+        "reviewFileRevision",
+        "createDesignIssue",
+        "updateDesignIssue"
+      ],
+      "operations": [
+        {
+          "operationId": "listApprovals",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/approvals"
+        },
+        {
+          "operationId": "requestApproval",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/approvals"
+        },
+        {
+          "operationId": "decideApproval",
+          "method": "POST",
+          "path": "/api/v1/approvals/{approvalId}/decision"
+        },
+        {
+          "operationId": "cancelApproval",
+          "method": "POST",
+          "path": "/api/v1/approvals/{approvalId}/cancel"
+        },
+        {
+          "operationId": "listPortalApprovals",
+          "method": "GET",
+          "path": "/api/v1/portal/approvals"
+        },
+        {
+          "operationId": "decidePortalApproval",
+          "method": "POST",
+          "path": "/api/v1/portal/approvals/{approvalId}/decision"
+        },
+        {
+          "operationId": "listAssignedApprovals",
+          "method": "GET",
+          "path": "/api/v1/approvals"
+        },
+        {
+          "operationId": "listApprovalReviewers",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/reviewers"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-10",
+          "routes": [
+            "/{locale}/approvals"
+          ]
+        },
+        {
+          "pageId": "P-18",
+          "routes": [
+            "/{locale}/portal",
+            "/{locale}/portal/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-04",
+        "AT-11",
+        "AT-12"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "علاوه بر همزمانی، reviewer غیرهم‌مشتری و فاقد source-class باید آزموده شود."
+    },
+    {
+      "id": "FR-15",
+      "title": "قرارداد و نسخه اصلاحی",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Contract",
+        "Project",
+        "Document",
+        "DocumentVersion",
+        "AuditEvent",
+        "ChangeRequest"
+      ],
+      "operationIds": [
+        "listContracts",
+        "createContract",
+        "getContract",
+        "updateContractDraft",
+        "transitionContract",
+        "listPortalContracts",
+        "listFinanceProjects",
+        "createChangeRequest",
+        "decideChangeRequest"
+      ],
+      "operations": [
+        {
+          "operationId": "listContracts",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/contracts"
+        },
+        {
+          "operationId": "createContract",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/contracts"
+        },
+        {
+          "operationId": "getContract",
+          "method": "GET",
+          "path": "/api/v1/contracts/{contractId}"
+        },
+        {
+          "operationId": "updateContractDraft",
+          "method": "PATCH",
+          "path": "/api/v1/contracts/{contractId}"
+        },
+        {
+          "operationId": "transitionContract",
+          "method": "POST",
+          "path": "/api/v1/contracts/{contractId}/transition"
+        },
+        {
+          "operationId": "listPortalContracts",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}/contracts"
+        },
+        {
+          "operationId": "listFinanceProjects",
+          "method": "GET",
+          "path": "/api/v1/finance/projects"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-11",
+          "routes": [
+            "/{locale}/finance",
+            "/{locale}/projects/{id}/finance"
+          ]
+        },
+        {
+          "pageId": "P-18",
+          "routes": [
+            "/{locale}/portal",
+            "/{locale}/portal/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-13",
+        "AT-16"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "پیوست CONTRACT+CLEAN و supersedes در همان پروژه سناریوی اختصاصی می‌خواهند."
+    },
+    {
+      "id": "FR-16",
+      "title": "فاکتور، اقلام و صدور",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Invoice",
+        "InvoiceItem",
+        "NumberCounter",
+        "Client",
+        "Project",
+        "Contract",
+        "FinancialPeriod",
+        "FinancialAuditEntry"
+      ],
+      "operationIds": [
+        "listInvoices",
+        "createInvoice",
+        "getInvoice",
+        "updateInvoiceDraft",
+        "issueInvoice",
+        "voidInvoice",
+        "listPortalInvoices",
+        "getPortalInvoice",
+        "listFinanceProjects",
+        "getProjectFinanceLedger",
+        "closeFinancialPeriod",
+        "reopenFinancialPeriod"
+      ],
+      "operations": [
+        {
+          "operationId": "listInvoices",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/invoices"
+        },
+        {
+          "operationId": "createInvoice",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/invoices"
+        },
+        {
+          "operationId": "getInvoice",
+          "method": "GET",
+          "path": "/api/v1/invoices/{invoiceId}"
+        },
+        {
+          "operationId": "updateInvoiceDraft",
+          "method": "PATCH",
+          "path": "/api/v1/invoices/{invoiceId}"
+        },
+        {
+          "operationId": "issueInvoice",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/issue"
+        },
+        {
+          "operationId": "voidInvoice",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/void"
+        },
+        {
+          "operationId": "listPortalInvoices",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}/invoices"
+        },
+        {
+          "operationId": "getPortalInvoice",
+          "method": "GET",
+          "path": "/api/v1/portal/invoices/{invoiceId}"
+        },
+        {
+          "operationId": "listFinanceProjects",
+          "method": "GET",
+          "path": "/api/v1/finance/projects"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-11",
+          "routes": [
+            "/{locale}/finance",
+            "/{locale}/projects/{id}/finance"
+          ]
+        },
+        {
+          "pageId": "P-18",
+          "routes": [
+            "/{locale}/portal",
+            "/{locale}/portal/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-13",
+        "AT-14",
+        "AT-16",
+        "AT-19"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "تخصیص همزمان شماره و snapshot نام/آدرس پس از تغییر Client باید آزموده شود."
+    },
+    {
+      "id": "FR-17",
+      "title": "دریافت و برگشت کامل",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Payment",
+        "Invoice",
+        "User",
+        "IdempotencyRecord",
+        "AuditEvent"
+      ],
+      "operationIds": [
+        "listPayments",
+        "recordPayment",
+        "reversePayment"
+      ],
+      "operations": [
+        {
+          "operationId": "listPayments",
+          "method": "GET",
+          "path": "/api/v1/invoices/{invoiceId}/payments"
+        },
+        {
+          "operationId": "recordPayment",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/payments"
+        },
+        {
+          "operationId": "reversePayment",
+          "method": "POST",
+          "path": "/api/v1/payments/{paymentId}/reverse"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-11",
+          "routes": [
+            "/{locale}/finance",
+            "/{locale}/projects/{id}/finance"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-14",
+        "AT-15",
+        "AT-19"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "آزمون‌ها طراحی شده‌اند؛ تراکنش واقعی DB و پاسخ HTTP هنوز اجرا نشده‌اند."
+    },
+    {
+      "id": "FR-18",
+      "title": "هزینه و رسید مالی",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Expense",
+        "Project",
+        "Document",
+        "DocumentVersion",
+        "User",
+        "EmployeeRate",
+        "InternalCost",
+        "CostSnapshot"
+      ],
+      "operationIds": [
+        "listExpenses",
+        "createExpense",
+        "updateExpense",
+        "listFinanceProjects",
+        "createEmployeeRate",
+        "createInternalCost"
+      ],
+      "operations": [
+        {
+          "operationId": "listExpenses",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/expenses"
+        },
+        {
+          "operationId": "createExpense",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/expenses"
+        },
+        {
+          "operationId": "updateExpense",
+          "method": "PATCH",
+          "path": "/api/v1/expenses/{expenseId}"
+        },
+        {
+          "operationId": "listFinanceProjects",
+          "method": "GET",
+          "path": "/api/v1/finance/projects"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-11",
+          "routes": [
+            "/{locale}/finance",
+            "/{locale}/projects/{id}/finance"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-04",
+        "AT-13",
+        "AT-21"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "رسید فقط FINANCE+CLEAN، منع metadata برای MEMBER/ADMIN تنها، و currency mismatch باید اختصاصی تست شود."
+    },
+    {
+      "id": "FR-19",
+      "title": "زمان دستی و تأیید",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "TimeEntry",
+        "User",
+        "Project",
+        "Task",
+        "AuditEvent",
+        "WorkTimer",
+        "CostSnapshot"
+      ],
+      "operationIds": [
+        "listTimeEntries",
+        "createTimeEntry",
+        "updateTimeEntry",
+        "submitTimeEntry",
+        "reviewTimeEntry",
+        "reopenTimeEntry",
+        "deleteTimeEntry",
+        "startWorkTimer",
+        "stopWorkTimer",
+        "cancelWorkTimer"
+      ],
+      "operations": [
+        {
+          "operationId": "listTimeEntries",
+          "method": "GET",
+          "path": "/api/v1/time-entries"
+        },
+        {
+          "operationId": "createTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries"
+        },
+        {
+          "operationId": "updateTimeEntry",
+          "method": "PATCH",
+          "path": "/api/v1/time-entries/{entryId}"
+        },
+        {
+          "operationId": "submitTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/submit"
+        },
+        {
+          "operationId": "reviewTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/review"
+        },
+        {
+          "operationId": "reopenTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/reopen"
+        },
+        {
+          "operationId": "deleteTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/delete"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-12",
+          "routes": [
+            "/{locale}/time"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-08",
+        "AT-17"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "حذف draft و ایجاد مجدد برای اصلاح تاریخ، و همزمانی روز با API واقعی تست شود."
+    },
+    {
+      "id": "FR-20",
+      "title": "جلسه و اقدام به وظیفه",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Meeting",
+        "MeetingAttendee",
+        "MeetingAction",
+        "Task",
+        "ProjectMember",
+        "MeetingTaskLink"
+      ],
+      "operationIds": [
+        "listMeetings",
+        "createMeeting",
+        "getMeeting",
+        "updateMeeting",
+        "createMeetingAction",
+        "convertMeetingActionToTask",
+        "listAccessibleMeetings",
+        "convertMeetingToTask"
+      ],
+      "operations": [
+        {
+          "operationId": "listMeetings",
+          "method": "GET",
+          "path": "/api/v1/projects/{projectId}/meetings"
+        },
+        {
+          "operationId": "createMeeting",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/meetings"
+        },
+        {
+          "operationId": "getMeeting",
+          "method": "GET",
+          "path": "/api/v1/meetings/{meetingId}"
+        },
+        {
+          "operationId": "updateMeeting",
+          "method": "PATCH",
+          "path": "/api/v1/meetings/{meetingId}"
+        },
+        {
+          "operationId": "createMeetingAction",
+          "method": "POST",
+          "path": "/api/v1/meetings/{meetingId}/actions"
+        },
+        {
+          "operationId": "convertMeetingActionToTask",
+          "method": "POST",
+          "path": "/api/v1/meeting-actions/{actionId}/task"
+        },
+        {
+          "operationId": "listAccessibleMeetings",
+          "method": "GET",
+          "path": "/api/v1/meetings"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-13",
+          "routes": [
+            "/{locale}/meetings"
+          ]
+        },
+        {
+          "pageId": "P-08",
+          "routes": [
+            "/{locale}/projects/{projectId}/tasks"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-18",
+        "AT-22"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "start/end و IANA/DST، اعضای داخلی و replay تبدیل اقدام تست اختصاصی می‌خواهند."
+    },
+    {
+      "id": "FR-21",
+      "title": "اعلان درون‌برنامه",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Notification",
+        "OutboxEvent",
+        "User"
+      ],
+      "operationIds": [
+        "listNotifications",
+        "markNotificationRead",
+        "streamChatEvents",
+        "getChatBootstrap",
+        "sendChatMessage",
+        "markChatRead"
+      ],
+      "operations": [
+        {
+          "operationId": "listNotifications",
+          "method": "GET",
+          "path": "/api/v1/notifications"
+        },
+        {
+          "operationId": "markNotificationRead",
+          "method": "POST",
+          "path": "/api/v1/notifications/{notificationId}/read"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-17",
+          "routes": [
+            "/{locale}/notifications"
+          ]
+        },
+        {
+          "pageId": "P-04",
+          "routes": [
+            "/{locale}/dashboard"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-06",
+        "AT-18"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "فیلتر گیرنده و پاک‌سازی متن پس از لغو مجوز، افزون بر replay worker، باید بررسی شود.",
+      "operationalSurface": "Outbox dispatcher, scheduled due notifications and local invitation SMTP worker are internal services, not browser-callable endpoints."
+    },
+    {
+      "id": "FR-22",
+      "title": "داشبورد مجاز",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Project",
+        "Task",
+        "Approval",
+        "Invoice",
+        "Payment",
+        "Document"
+      ],
+      "operationIds": [
+        "getDashboard"
+      ],
+      "operations": [
+        {
+          "operationId": "getDashboard",
+          "method": "GET",
+          "path": "/api/v1/dashboard"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-04",
+          "routes": [
+            "/{locale}/dashboard"
+          ]
+        },
+        {
+          "pageId": "P-14",
+          "routes": [
+            "/{locale}/reports"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-04",
+        "AT-21"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "برابری KPI با drill-down و تمایز صفر/خطا سناریوی پذیرش اختصاصی لازم دارد."
+    },
+    {
+      "id": "FR-23",
+      "title": "گزارش زمان، پیشرفت و مالی",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Project",
+        "Task",
+        "TimeEntry",
+        "Expense",
+        "Invoice",
+        "Payment"
+      ],
+      "operationIds": [
+        "getProjectReport"
+      ],
+      "operations": [
+        {
+          "operationId": "getProjectReport",
+          "method": "GET",
+          "path": "/api/v1/reports/projects"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-04",
+          "routes": [
+            "/{locale}/dashboard"
+          ]
+        },
+        {
+          "pageId": "P-14",
+          "routes": [
+            "/{locale}/reports"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-04",
+        "AT-20",
+        "AT-21"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "نمونه عددی report/filter/timezone باید پس از ساخت با fixture مرجع مقایسه شود."
+    },
+    {
+      "id": "FR-24",
+      "title": "CSV و دانلود محدود",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "ExportJob",
+        "OutboxEvent",
+        "User",
+        "AuditEvent",
+        "IdempotencyRecord"
+      ],
+      "operationIds": [
+        "createExport",
+        "getExport",
+        "createExportDownload"
+      ],
+      "operations": [
+        {
+          "operationId": "createExport",
+          "method": "POST",
+          "path": "/api/v1/exports"
+        },
+        {
+          "operationId": "getExport",
+          "method": "GET",
+          "path": "/api/v1/exports/{exportId}"
+        },
+        {
+          "operationId": "createExportDownload",
+          "method": "POST",
+          "path": "/api/v1/exports/{exportId}/download"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-14",
+          "routes": [
+            "/{locale}/reports"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-06",
+        "AT-19",
+        "AT-20",
+        "AT-21"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "انقضای24h فایل و100k row/5min در worker واقعی اندازه‌گیری نشده‌اند."
+    },
+    {
+      "id": "FR-25",
+      "title": "پرتال مشتری",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Client",
+        "User",
+        "Project",
+        "Document",
+        "DocumentVersion",
+        "Approval",
+        "Invoice",
+        "Contract"
+      ],
+      "operationIds": [
+        "getPortalDashboard",
+        "listPortalProjects",
+        "getPortalProject",
+        "listPortalDocuments",
+        "createPortalDocumentDownload",
+        "listPortalApprovals",
+        "decidePortalApproval",
+        "listPortalInvoices",
+        "getPortalInvoice",
+        "listPortalContracts"
+      ],
+      "operations": [
+        {
+          "operationId": "getPortalDashboard",
+          "method": "GET",
+          "path": "/api/v1/portal/dashboard"
+        },
+        {
+          "operationId": "listPortalProjects",
+          "method": "GET",
+          "path": "/api/v1/portal/projects"
+        },
+        {
+          "operationId": "getPortalProject",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}"
+        },
+        {
+          "operationId": "listPortalDocuments",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}/documents"
+        },
+        {
+          "operationId": "createPortalDocumentDownload",
+          "method": "POST",
+          "path": "/api/v1/portal/document-versions/{versionId}/download"
+        },
+        {
+          "operationId": "listPortalApprovals",
+          "method": "GET",
+          "path": "/api/v1/portal/approvals"
+        },
+        {
+          "operationId": "decidePortalApproval",
+          "method": "POST",
+          "path": "/api/v1/portal/approvals/{approvalId}/decision"
+        },
+        {
+          "operationId": "listPortalInvoices",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}/invoices"
+        },
+        {
+          "operationId": "getPortalInvoice",
+          "method": "GET",
+          "path": "/api/v1/portal/invoices/{invoiceId}"
+        },
+        {
+          "operationId": "listPortalContracts",
+          "method": "GET",
+          "path": "/api/v1/portal/projects/{projectId}/contracts"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-18",
+          "routes": [
+            "/{locale}/portal",
+            "/{locale}/portal/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-04",
+        "AT-06",
+        "AT-11",
+        "AT-12"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "آزمون accessClass مالی و عدم نشت DTO باید روی تمام endpointهای portal parameterized شود."
+    },
+    {
+      "id": "FR-26",
+      "title": "چندزبانه و جهت",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "User",
+        "Tenant"
+      ],
+      "operationIds": [
+        "getMe",
+        "updateMyPreferences"
+      ],
+      "operations": [
+        {
+          "operationId": "getMe",
+          "method": "GET",
+          "path": "/api/v1/me"
+        },
+        {
+          "operationId": "updateMyPreferences",
+          "method": "PATCH",
+          "path": "/api/v1/me/preferences"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-01",
+          "routes": [
+            "/{locale}/login"
+          ]
+        },
+        {
+          "pageId": "P-02",
+          "routes": [
+            "/{locale}/invitations/accept"
+          ]
+        },
+        {
+          "pageId": "P-03",
+          "routes": [
+            "/{locale}/setup"
+          ]
+        },
+        {
+          "pageId": "P-04",
+          "routes": [
+            "/{locale}/dashboard"
+          ]
+        },
+        {
+          "pageId": "P-05",
+          "routes": [
+            "/{locale}/clients",
+            "/{locale}/clients/{id}"
+          ]
+        },
+        {
+          "pageId": "P-06",
+          "routes": [
+            "/{locale}/projects"
+          ]
+        },
+        {
+          "pageId": "P-07",
+          "routes": [
+            "/{locale}/projects/{projectId}"
+          ]
+        },
+        {
+          "pageId": "P-08",
+          "routes": [
+            "/{locale}/projects/{projectId}/tasks"
+          ]
+        },
+        {
+          "pageId": "P-09",
+          "routes": [
+            "/{locale}/projects/{projectId}/documents",
+            "/{locale}/projects/{projectId}/documents/{id}"
+          ]
+        },
+        {
+          "pageId": "P-10",
+          "routes": [
+            "/{locale}/approvals"
+          ]
+        },
+        {
+          "pageId": "P-11",
+          "routes": [
+            "/{locale}/finance",
+            "/{locale}/projects/{id}/finance"
+          ]
+        },
+        {
+          "pageId": "P-12",
+          "routes": [
+            "/{locale}/time"
+          ]
+        },
+        {
+          "pageId": "P-13",
+          "routes": [
+            "/{locale}/meetings"
+          ]
+        },
+        {
+          "pageId": "P-14",
+          "routes": [
+            "/{locale}/reports"
+          ]
+        },
+        {
+          "pageId": "P-15",
+          "routes": [
+            "/{locale}/team"
+          ]
+        },
+        {
+          "pageId": "P-16",
+          "routes": [
+            "/{locale}/settings"
+          ]
+        },
+        {
+          "pageId": "P-17",
+          "routes": [
+            "/{locale}/notifications"
+          ]
+        },
+        {
+          "pageId": "P-18",
+          "routes": [
+            "/{locale}/portal",
+            "/{locale}/portal/projects/{projectId}"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-22"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "دیکشنری محصول، datepicker شمسی و screen reader در برنامه واقعی هنوز ساخته/آزموده نشده‌اند."
+    },
+    {
+      "id": "FR-27",
+      "title": "ممیزی و لاگ امنیت",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "AuditEvent",
+        "OutboxEvent",
+        "User",
+        "Tenant",
+        "FinancialAuditEntry"
+      ],
+      "operationIds": [
+        "logout",
+        "updateMyPreferences",
+        "updateUserRoles",
+        "suspendUser",
+        "reactivateUser",
+        "transferOwnership",
+        "createInvitation",
+        "revokeInvitation",
+        "acceptInvitation",
+        "updateSettings",
+        "createClient",
+        "updateClient",
+        "archiveClient",
+        "createContact",
+        "updateContact",
+        "archiveContact",
+        "createProject",
+        "updateProject",
+        "transitionProject",
+        "addProjectMember",
+        "updateProjectMember",
+        "removeProjectMember",
+        "createPhase",
+        "updatePhase",
+        "createTask",
+        "updateTask",
+        "transitionTask",
+        "createTaskComment",
+        "updateTaskComment",
+        "deleteTaskComment",
+        "createDocument",
+        "updateDocument",
+        "initiateDocumentUpload",
+        "publishDocumentVersion",
+        "createDocumentDownload",
+        "requestApproval",
+        "decideApproval",
+        "cancelApproval",
+        "createContract",
+        "updateContractDraft",
+        "transitionContract",
+        "createInvoice",
+        "updateInvoiceDraft",
+        "issueInvoice",
+        "voidInvoice",
+        "recordPayment",
+        "reversePayment",
+        "createExpense",
+        "updateExpense",
+        "createTimeEntry",
+        "updateTimeEntry",
+        "submitTimeEntry",
+        "reviewTimeEntry",
+        "reopenTimeEntry",
+        "createMeeting",
+        "updateMeeting",
+        "createMeetingAction",
+        "convertMeetingActionToTask",
+        "markNotificationRead",
+        "createExport",
+        "createExportDownload",
+        "listAuditEvents",
+        "createPortalDocumentDownload",
+        "decidePortalApproval",
+        "completeDocumentUpload",
+        "deleteTimeEntry"
+      ],
+      "operations": [
+        {
+          "operationId": "logout",
+          "method": "POST",
+          "path": "/api/v1/auth/logout"
+        },
+        {
+          "operationId": "updateMyPreferences",
+          "method": "PATCH",
+          "path": "/api/v1/me/preferences"
+        },
+        {
+          "operationId": "updateUserRoles",
+          "method": "PATCH",
+          "path": "/api/v1/users/{userId}/roles"
+        },
+        {
+          "operationId": "suspendUser",
+          "method": "POST",
+          "path": "/api/v1/users/{userId}/suspend"
+        },
+        {
+          "operationId": "reactivateUser",
+          "method": "POST",
+          "path": "/api/v1/users/{userId}/reactivate"
+        },
+        {
+          "operationId": "transferOwnership",
+          "method": "POST",
+          "path": "/api/v1/settings/transfer-ownership"
+        },
+        {
+          "operationId": "createInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations"
+        },
+        {
+          "operationId": "revokeInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations/{invitationId}/revoke"
+        },
+        {
+          "operationId": "acceptInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations/accept"
+        },
+        {
+          "operationId": "updateSettings",
+          "method": "PATCH",
+          "path": "/api/v1/settings"
+        },
+        {
+          "operationId": "createClient",
+          "method": "POST",
+          "path": "/api/v1/clients"
+        },
+        {
+          "operationId": "updateClient",
+          "method": "PATCH",
+          "path": "/api/v1/clients/{clientId}"
+        },
+        {
+          "operationId": "archiveClient",
+          "method": "POST",
+          "path": "/api/v1/clients/{clientId}/archive"
+        },
+        {
+          "operationId": "createContact",
+          "method": "POST",
+          "path": "/api/v1/clients/{clientId}/contacts"
+        },
+        {
+          "operationId": "updateContact",
+          "method": "PATCH",
+          "path": "/api/v1/contacts/{contactId}"
+        },
+        {
+          "operationId": "archiveContact",
+          "method": "POST",
+          "path": "/api/v1/contacts/{contactId}/archive"
+        },
+        {
+          "operationId": "createProject",
+          "method": "POST",
+          "path": "/api/v1/projects"
+        },
+        {
+          "operationId": "updateProject",
+          "method": "PATCH",
+          "path": "/api/v1/projects/{projectId}"
+        },
+        {
+          "operationId": "transitionProject",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/transition"
+        },
+        {
+          "operationId": "addProjectMember",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/members"
+        },
+        {
+          "operationId": "updateProjectMember",
+          "method": "PATCH",
+          "path": "/api/v1/projects/{projectId}/members/{userId}"
+        },
+        {
+          "operationId": "removeProjectMember",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/members/{userId}/remove"
+        },
+        {
+          "operationId": "createPhase",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/phases"
+        },
+        {
+          "operationId": "updatePhase",
+          "method": "PATCH",
+          "path": "/api/v1/phases/{phaseId}"
+        },
+        {
+          "operationId": "createTask",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/tasks"
+        },
+        {
+          "operationId": "updateTask",
+          "method": "PATCH",
+          "path": "/api/v1/tasks/{taskId}"
+        },
+        {
+          "operationId": "transitionTask",
+          "method": "POST",
+          "path": "/api/v1/tasks/{taskId}/transition"
+        },
+        {
+          "operationId": "createTaskComment",
+          "method": "POST",
+          "path": "/api/v1/tasks/{taskId}/comments"
+        },
+        {
+          "operationId": "updateTaskComment",
+          "method": "PATCH",
+          "path": "/api/v1/task-comments/{commentId}"
+        },
+        {
+          "operationId": "deleteTaskComment",
+          "method": "POST",
+          "path": "/api/v1/task-comments/{commentId}/delete"
+        },
+        {
+          "operationId": "createDocument",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/documents"
+        },
+        {
+          "operationId": "updateDocument",
+          "method": "PATCH",
+          "path": "/api/v1/documents/{documentId}"
+        },
+        {
+          "operationId": "initiateDocumentUpload",
+          "method": "POST",
+          "path": "/api/v1/documents/{documentId}/versions"
+        },
+        {
+          "operationId": "publishDocumentVersion",
+          "method": "POST",
+          "path": "/api/v1/document-versions/{versionId}/publish"
+        },
+        {
+          "operationId": "createDocumentDownload",
+          "method": "POST",
+          "path": "/api/v1/document-versions/{versionId}/download"
+        },
+        {
+          "operationId": "requestApproval",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/approvals"
+        },
+        {
+          "operationId": "decideApproval",
+          "method": "POST",
+          "path": "/api/v1/approvals/{approvalId}/decision"
+        },
+        {
+          "operationId": "cancelApproval",
+          "method": "POST",
+          "path": "/api/v1/approvals/{approvalId}/cancel"
+        },
+        {
+          "operationId": "createContract",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/contracts"
+        },
+        {
+          "operationId": "updateContractDraft",
+          "method": "PATCH",
+          "path": "/api/v1/contracts/{contractId}"
+        },
+        {
+          "operationId": "transitionContract",
+          "method": "POST",
+          "path": "/api/v1/contracts/{contractId}/transition"
+        },
+        {
+          "operationId": "createInvoice",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/invoices"
+        },
+        {
+          "operationId": "updateInvoiceDraft",
+          "method": "PATCH",
+          "path": "/api/v1/invoices/{invoiceId}"
+        },
+        {
+          "operationId": "issueInvoice",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/issue"
+        },
+        {
+          "operationId": "voidInvoice",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/void"
+        },
+        {
+          "operationId": "recordPayment",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/payments"
+        },
+        {
+          "operationId": "reversePayment",
+          "method": "POST",
+          "path": "/api/v1/payments/{paymentId}/reverse"
+        },
+        {
+          "operationId": "createExpense",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/expenses"
+        },
+        {
+          "operationId": "updateExpense",
+          "method": "PATCH",
+          "path": "/api/v1/expenses/{expenseId}"
+        },
+        {
+          "operationId": "createTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries"
+        },
+        {
+          "operationId": "updateTimeEntry",
+          "method": "PATCH",
+          "path": "/api/v1/time-entries/{entryId}"
+        },
+        {
+          "operationId": "submitTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/submit"
+        },
+        {
+          "operationId": "reviewTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/review"
+        },
+        {
+          "operationId": "reopenTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/reopen"
+        },
+        {
+          "operationId": "createMeeting",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/meetings"
+        },
+        {
+          "operationId": "updateMeeting",
+          "method": "PATCH",
+          "path": "/api/v1/meetings/{meetingId}"
+        },
+        {
+          "operationId": "createMeetingAction",
+          "method": "POST",
+          "path": "/api/v1/meetings/{meetingId}/actions"
+        },
+        {
+          "operationId": "convertMeetingActionToTask",
+          "method": "POST",
+          "path": "/api/v1/meeting-actions/{actionId}/task"
+        },
+        {
+          "operationId": "markNotificationRead",
+          "method": "POST",
+          "path": "/api/v1/notifications/{notificationId}/read"
+        },
+        {
+          "operationId": "createExport",
+          "method": "POST",
+          "path": "/api/v1/exports"
+        },
+        {
+          "operationId": "createExportDownload",
+          "method": "POST",
+          "path": "/api/v1/exports/{exportId}/download"
+        },
+        {
+          "operationId": "listAuditEvents",
+          "method": "GET",
+          "path": "/api/v1/audit-events"
+        },
+        {
+          "operationId": "createPortalDocumentDownload",
+          "method": "POST",
+          "path": "/api/v1/portal/document-versions/{versionId}/download"
+        },
+        {
+          "operationId": "decidePortalApproval",
+          "method": "POST",
+          "path": "/api/v1/portal/approvals/{approvalId}/decision"
+        },
+        {
+          "operationId": "completeDocumentUpload",
+          "method": "POST",
+          "path": "/api/v1/uploads/{uploadId}/complete"
+        },
+        {
+          "operationId": "deleteTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/delete"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-16",
+          "routes": [
+            "/{locale}/settings"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-01",
+        "AT-02",
+        "AT-03",
+        "AT-06"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "AT مستقل برای منع UPDATE/DELETE audit، پوشش تمام mutationها و secret-redaction باید افزوده شود."
+    },
+    {
+      "id": "FR-28",
+      "title": "آرشیو و حفظ سابقه",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Client",
+        "Contact",
+        "Project",
+        "Contract",
+        "Invoice",
+        "Payment",
+        "DocumentVersion",
+        "AuditEvent",
+        "TrashEntry"
+      ],
+      "operationIds": [
+        "archiveClient",
+        "archiveContact",
+        "transitionProject",
+        "listTrash",
+        "restoreTrashEntry",
+        "permanentlyDeleteTrashEntry"
+      ],
+      "operations": [
+        {
+          "operationId": "archiveClient",
+          "method": "POST",
+          "path": "/api/v1/clients/{clientId}/archive"
+        },
+        {
+          "operationId": "archiveContact",
+          "method": "POST",
+          "path": "/api/v1/contacts/{contactId}/archive"
+        },
+        {
+          "operationId": "transitionProject",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/transition"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-05",
+          "routes": [
+            "/{locale}/clients",
+            "/{locale}/clients/{id}"
+          ]
+        },
+        {
+          "pageId": "P-07",
+          "routes": [
+            "/{locale}/projects/{projectId}"
+          ]
+        },
+        {
+          "pageId": "P-16",
+          "routes": [
+            "/{locale}/settings"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-08",
+        "AT-16"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "حالت read-only آرشیو و بازگشایی OWNER با reason نیاز به تست اختصاصی دارند."
+    },
+    {
+      "id": "FR-29",
+      "title": "کنترل نسخه و idempotency",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "IdempotencyRecord",
+        "Project",
+        "Task",
+        "Invoice",
+        "Approval",
+        "UploadSession",
+        "OutboxEvent"
+      ],
+      "operationIds": [
+        "logout",
+        "updateMyPreferences",
+        "updateUserRoles",
+        "suspendUser",
+        "reactivateUser",
+        "transferOwnership",
+        "createInvitation",
+        "revokeInvitation",
+        "acceptInvitation",
+        "updateSettings",
+        "createClient",
+        "updateClient",
+        "archiveClient",
+        "createContact",
+        "updateContact",
+        "archiveContact",
+        "createProject",
+        "updateProject",
+        "transitionProject",
+        "addProjectMember",
+        "updateProjectMember",
+        "removeProjectMember",
+        "createPhase",
+        "updatePhase",
+        "createTask",
+        "updateTask",
+        "transitionTask",
+        "createTaskComment",
+        "updateTaskComment",
+        "deleteTaskComment",
+        "createDocument",
+        "updateDocument",
+        "initiateDocumentUpload",
+        "publishDocumentVersion",
+        "createDocumentDownload",
+        "requestApproval",
+        "decideApproval",
+        "cancelApproval",
+        "createContract",
+        "updateContractDraft",
+        "transitionContract",
+        "createInvoice",
+        "updateInvoiceDraft",
+        "issueInvoice",
+        "voidInvoice",
+        "recordPayment",
+        "reversePayment",
+        "createExpense",
+        "updateExpense",
+        "createTimeEntry",
+        "updateTimeEntry",
+        "submitTimeEntry",
+        "reviewTimeEntry",
+        "reopenTimeEntry",
+        "createMeeting",
+        "updateMeeting",
+        "createMeetingAction",
+        "convertMeetingActionToTask",
+        "markNotificationRead",
+        "createExport",
+        "createExportDownload",
+        "createPortalDocumentDownload",
+        "decidePortalApproval",
+        "completeDocumentUpload",
+        "deleteTimeEntry"
+      ],
+      "operations": [
+        {
+          "operationId": "logout",
+          "method": "POST",
+          "path": "/api/v1/auth/logout"
+        },
+        {
+          "operationId": "updateMyPreferences",
+          "method": "PATCH",
+          "path": "/api/v1/me/preferences"
+        },
+        {
+          "operationId": "updateUserRoles",
+          "method": "PATCH",
+          "path": "/api/v1/users/{userId}/roles"
+        },
+        {
+          "operationId": "suspendUser",
+          "method": "POST",
+          "path": "/api/v1/users/{userId}/suspend"
+        },
+        {
+          "operationId": "reactivateUser",
+          "method": "POST",
+          "path": "/api/v1/users/{userId}/reactivate"
+        },
+        {
+          "operationId": "transferOwnership",
+          "method": "POST",
+          "path": "/api/v1/settings/transfer-ownership"
+        },
+        {
+          "operationId": "createInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations"
+        },
+        {
+          "operationId": "revokeInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations/{invitationId}/revoke"
+        },
+        {
+          "operationId": "acceptInvitation",
+          "method": "POST",
+          "path": "/api/v1/invitations/accept"
+        },
+        {
+          "operationId": "updateSettings",
+          "method": "PATCH",
+          "path": "/api/v1/settings"
+        },
+        {
+          "operationId": "createClient",
+          "method": "POST",
+          "path": "/api/v1/clients"
+        },
+        {
+          "operationId": "updateClient",
+          "method": "PATCH",
+          "path": "/api/v1/clients/{clientId}"
+        },
+        {
+          "operationId": "archiveClient",
+          "method": "POST",
+          "path": "/api/v1/clients/{clientId}/archive"
+        },
+        {
+          "operationId": "createContact",
+          "method": "POST",
+          "path": "/api/v1/clients/{clientId}/contacts"
+        },
+        {
+          "operationId": "updateContact",
+          "method": "PATCH",
+          "path": "/api/v1/contacts/{contactId}"
+        },
+        {
+          "operationId": "archiveContact",
+          "method": "POST",
+          "path": "/api/v1/contacts/{contactId}/archive"
+        },
+        {
+          "operationId": "createProject",
+          "method": "POST",
+          "path": "/api/v1/projects"
+        },
+        {
+          "operationId": "updateProject",
+          "method": "PATCH",
+          "path": "/api/v1/projects/{projectId}"
+        },
+        {
+          "operationId": "transitionProject",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/transition"
+        },
+        {
+          "operationId": "addProjectMember",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/members"
+        },
+        {
+          "operationId": "updateProjectMember",
+          "method": "PATCH",
+          "path": "/api/v1/projects/{projectId}/members/{userId}"
+        },
+        {
+          "operationId": "removeProjectMember",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/members/{userId}/remove"
+        },
+        {
+          "operationId": "createPhase",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/phases"
+        },
+        {
+          "operationId": "updatePhase",
+          "method": "PATCH",
+          "path": "/api/v1/phases/{phaseId}"
+        },
+        {
+          "operationId": "createTask",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/tasks"
+        },
+        {
+          "operationId": "updateTask",
+          "method": "PATCH",
+          "path": "/api/v1/tasks/{taskId}"
+        },
+        {
+          "operationId": "transitionTask",
+          "method": "POST",
+          "path": "/api/v1/tasks/{taskId}/transition"
+        },
+        {
+          "operationId": "createTaskComment",
+          "method": "POST",
+          "path": "/api/v1/tasks/{taskId}/comments"
+        },
+        {
+          "operationId": "updateTaskComment",
+          "method": "PATCH",
+          "path": "/api/v1/task-comments/{commentId}"
+        },
+        {
+          "operationId": "deleteTaskComment",
+          "method": "POST",
+          "path": "/api/v1/task-comments/{commentId}/delete"
+        },
+        {
+          "operationId": "createDocument",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/documents"
+        },
+        {
+          "operationId": "updateDocument",
+          "method": "PATCH",
+          "path": "/api/v1/documents/{documentId}"
+        },
+        {
+          "operationId": "initiateDocumentUpload",
+          "method": "POST",
+          "path": "/api/v1/documents/{documentId}/versions"
+        },
+        {
+          "operationId": "publishDocumentVersion",
+          "method": "POST",
+          "path": "/api/v1/document-versions/{versionId}/publish"
+        },
+        {
+          "operationId": "createDocumentDownload",
+          "method": "POST",
+          "path": "/api/v1/document-versions/{versionId}/download"
+        },
+        {
+          "operationId": "requestApproval",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/approvals"
+        },
+        {
+          "operationId": "decideApproval",
+          "method": "POST",
+          "path": "/api/v1/approvals/{approvalId}/decision"
+        },
+        {
+          "operationId": "cancelApproval",
+          "method": "POST",
+          "path": "/api/v1/approvals/{approvalId}/cancel"
+        },
+        {
+          "operationId": "createContract",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/contracts"
+        },
+        {
+          "operationId": "updateContractDraft",
+          "method": "PATCH",
+          "path": "/api/v1/contracts/{contractId}"
+        },
+        {
+          "operationId": "transitionContract",
+          "method": "POST",
+          "path": "/api/v1/contracts/{contractId}/transition"
+        },
+        {
+          "operationId": "createInvoice",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/invoices"
+        },
+        {
+          "operationId": "updateInvoiceDraft",
+          "method": "PATCH",
+          "path": "/api/v1/invoices/{invoiceId}"
+        },
+        {
+          "operationId": "issueInvoice",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/issue"
+        },
+        {
+          "operationId": "voidInvoice",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/void"
+        },
+        {
+          "operationId": "recordPayment",
+          "method": "POST",
+          "path": "/api/v1/invoices/{invoiceId}/payments"
+        },
+        {
+          "operationId": "reversePayment",
+          "method": "POST",
+          "path": "/api/v1/payments/{paymentId}/reverse"
+        },
+        {
+          "operationId": "createExpense",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/expenses"
+        },
+        {
+          "operationId": "updateExpense",
+          "method": "PATCH",
+          "path": "/api/v1/expenses/{expenseId}"
+        },
+        {
+          "operationId": "createTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries"
+        },
+        {
+          "operationId": "updateTimeEntry",
+          "method": "PATCH",
+          "path": "/api/v1/time-entries/{entryId}"
+        },
+        {
+          "operationId": "submitTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/submit"
+        },
+        {
+          "operationId": "reviewTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/review"
+        },
+        {
+          "operationId": "reopenTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/reopen"
+        },
+        {
+          "operationId": "createMeeting",
+          "method": "POST",
+          "path": "/api/v1/projects/{projectId}/meetings"
+        },
+        {
+          "operationId": "updateMeeting",
+          "method": "PATCH",
+          "path": "/api/v1/meetings/{meetingId}"
+        },
+        {
+          "operationId": "createMeetingAction",
+          "method": "POST",
+          "path": "/api/v1/meetings/{meetingId}/actions"
+        },
+        {
+          "operationId": "convertMeetingActionToTask",
+          "method": "POST",
+          "path": "/api/v1/meeting-actions/{actionId}/task"
+        },
+        {
+          "operationId": "markNotificationRead",
+          "method": "POST",
+          "path": "/api/v1/notifications/{notificationId}/read"
+        },
+        {
+          "operationId": "createExport",
+          "method": "POST",
+          "path": "/api/v1/exports"
+        },
+        {
+          "operationId": "createExportDownload",
+          "method": "POST",
+          "path": "/api/v1/exports/{exportId}/download"
+        },
+        {
+          "operationId": "createPortalDocumentDownload",
+          "method": "POST",
+          "path": "/api/v1/portal/document-versions/{versionId}/download"
+        },
+        {
+          "operationId": "decidePortalApproval",
+          "method": "POST",
+          "path": "/api/v1/portal/approvals/{approvalId}/decision"
+        },
+        {
+          "operationId": "completeDocumentUpload",
+          "method": "POST",
+          "path": "/api/v1/uploads/{uploadId}/complete"
+        },
+        {
+          "operationId": "deleteTimeEntry",
+          "method": "POST",
+          "path": "/api/v1/time-entries/{entryId}/delete"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-06",
+          "routes": [
+            "/{locale}/projects"
+          ]
+        },
+        {
+          "pageId": "P-07",
+          "routes": [
+            "/{locale}/projects/{projectId}"
+          ]
+        },
+        {
+          "pageId": "P-08",
+          "routes": [
+            "/{locale}/projects/{projectId}/tasks"
+          ]
+        },
+        {
+          "pageId": "P-09",
+          "routes": [
+            "/{locale}/projects/{projectId}/documents",
+            "/{locale}/projects/{projectId}/documents/{id}"
+          ]
+        },
+        {
+          "pageId": "P-10",
+          "routes": [
+            "/{locale}/approvals"
+          ]
+        },
+        {
+          "pageId": "P-11",
+          "routes": [
+            "/{locale}/finance",
+            "/{locale}/projects/{id}/finance"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-08",
+        "AT-09",
+        "AT-12",
+        "AT-14",
+        "AT-15",
+        "AT-18",
+        "AT-19"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "برای همه65+ mutation، CAS یا علت استثنای lifecycle در x-concurrency آمده؛ integration واقعی اجرا نشده است."
+    },
+    {
+      "id": "FR-30",
+      "title": "سلامت، پشتیبان و استقرار",
+      "designCoverage": "specified",
+      "implementationStatus": "not_implemented",
+      "backendExecutionStatus": "not_run",
+      "models": [
+        "Tenant",
+        "DeploymentStatus",
+        "OutboxEvent",
+        "AuditEvent",
+        "BackupArchive",
+        "TrashEntry"
+      ],
+      "operationIds": [
+        "getDeploymentStatus",
+        "getLiveness",
+        "getReadiness",
+        "getRuntimeHealth",
+        "getReliabilityStatus",
+        "listBackups",
+        "createBackup",
+        "verifyBackup",
+        "restoreBackup",
+        "streamBackupDownload"
+      ],
+      "operations": [
+        {
+          "operationId": "getDeploymentStatus",
+          "method": "GET",
+          "path": "/api/v1/deployment/status"
+        },
+        {
+          "operationId": "getLiveness",
+          "method": "GET",
+          "path": "/api/v1/health/live"
+        },
+        {
+          "operationId": "getReadiness",
+          "method": "GET",
+          "path": "/api/v1/health/ready"
+        }
+      ],
+      "pages": [
+        {
+          "pageId": "P-03",
+          "routes": [
+            "/{locale}/setup"
+          ]
+        },
+        {
+          "pageId": "P-16",
+          "routes": [
+            "/{locale}/settings"
+          ]
+        }
+      ],
+      "acceptanceTests": [
+        "AT-23",
+        "AT-24",
+        "AT-25"
+      ],
+      "acceptanceMapping": "Related acceptance scenarios; not a claim that every FR subcase already has an individual test.",
+      "additionalAcceptanceNeeded": "اجرای backup/restore/fencing عملیاتی و دستی طبق runbook است؛ API صرفاً health/status را می‌دهد.",
+      "operationalSurface": "Backup/restore, migration, authority cutover and fencing are operational/manual runbook work; health/status operations only expose observations."
+    }
+  ],
+  "limitations": [
+    "Mapping all30 FRs establishes design references, not proof of functional completeness or production readiness.",
+    "AT-01..AT-25 are related designed scenarios. Individual CRUD/state-machine/audit/accessClass subcases identified per FR remain to be authored and executed during implementation.",
+    "Prisma DTO names intentionally differ only through the explicit serializer mapping table in03-api.fa.md.",
+    "Prototype pages simulate UI locally and have no backend authentication, persistence, upload, payment, or export execution."
+  ]
+}

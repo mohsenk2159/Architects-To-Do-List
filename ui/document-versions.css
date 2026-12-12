@@ -1,0 +1,11 @@
+/* Document revision information stays compact beside the original file details. */
+.document-revision-badges{display:flex;gap:5px;flex-wrap:wrap;margin-block:7px;max-width:100%}
+.document-revision-badges .badge{font-size:12px;line-height:1.7;white-space:normal}
+.document-revision-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-block-end:14px;flex-wrap:wrap}
+.document-revision-toolbar .mini-note{margin:0;max-width:68ch}
+.document-version-list .file-name{overflow-wrap:anywhere;white-space:normal}
+.document-version-list .inline-actions{gap:6px;flex-wrap:wrap;min-width:150px}
+.document-version-list .mini-note{white-space:normal;max-width:38ch;overflow-wrap:anywhere}
+[data-revision-row] .wrap{white-space:normal;min-width:170px;max-width:390px;overflow-wrap:anywhere}
+[data-revision-row] strong{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:760px){.document-revision-toolbar{align-items:flex-start}.document-revision-toolbar .button{width:100%}.document-revision-badges .badge{font-size:12px}.meeting-file-item .document-revision-badges{margin-block:5px}}
