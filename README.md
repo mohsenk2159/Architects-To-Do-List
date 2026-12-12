@@ -1,42 +1,40 @@
-# Architect’s To-Do List (`ArchOffice`) — v1.8.5
+<div align="center">
 
-[English](README.md) | [فارسی](README.fa.md)
+# Architect’s To-Do List (`ArchOffice`)
 
-Local, offline-first architecture studio management platform written in Node.js 24 and vanilla browser modules, with bilingual Persian (RTL / Solar Hijri) and English (LTR / Gregorian) interfaces, exact integer/decimal financial tracking, project controls, real-time internal messaging, and Windows desktop packaging.
+**Bilingual, offline-first studio operations suite for architecture offices — built on Node.js 24 & SQLite WAL.**
+
+[![Release v1.8.5](https://img.shields.io/badge/Release-v1.8.5--updated-0f766e?style=for-the-badge&logo=github)](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated)
+[![Node.js 24](https://img.shields.io/badge/Node.js-v24.20.0_Zero--Deps-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](package.json)
+[![SQLite WAL](https://img.shields.io/badge/Storage-node%3Asqlite_WAL-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](storage.cjs)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows_x64_%7C_Linux_x64-1e293b?style=for-the-badge)](#downloads--quick-install)
+[![Languages](https://img.shields.io/badge/UI-Persian_RTL_%7C_English_LTR-4f46e5?style=for-the-badge)](ui/workspace.html)
+
+**[English](README.md)** · **[فارسی (راهنمای کامل فارسی)](README.fa.md)** · **[Linux Server Guide](docs/27-linux-server-install.fa.md)** · **[Windows Install Guide](docs/22-windows-install.fa.md)** · **[GitHub Releases](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated)**
+
+</div>
+
+---
+
+**Architect’s To-Do List (`ArchOffice`)** unifies architectural project planning, client/contract accounting, project controls, drawing revision reviews, real-time private chat (`SSE`), staff work orders, and offline AES-256-GCM backups inside a single self-contained local runtime with **zero third-party `npm` runtime dependencies**.
 
 > [!NOTE]
-> This implementation runs one local office per installation/data directory (`office.db` via `node:sqlite` WAL). It serves plain HTTP on `127.0.0.1` by default (with an optional LAN bind mode) and does **not** include built-in HTTPS/TLS termination. For multi-user LAN usage, operate only on a trusted private subnet or place it behind a TLS reverse proxy.
+> Each installation hosts **one isolated office** (`office.db` via `node:sqlite` WAL) over HTTP (`127.0.0.1` loopback by default, or optional LAN bind). Built-in HTTPS/TLS is intentionally omitted — for multi-user remote access, deploy on a trusted private subnet or behind Nginx/Caddy using `ARCHOFFICE_PUBLIC_ORIGINS` and `ARCHOFFICE_TRUST_PROXY=1`.
 
 ---
 
-## Windows Installer Download
+## Downloads & Quick Install
 
-Download the latest built Windows x64 installer directly from **GitHub Releases**:
+Both Windows and Linux packages bundle an verified **Node.js `v24.20.0` runtime** — target machines and Linux servers need no pre-installed Node.js or `npm`.
 
-- **Release:** [`v1.8.5-updated`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated)
-- **Installer:** `Architects-To-Do-List-Setup-1.8.5-updated-x64.exe` (`37,638,656` bytes / ~35.9 MB)
-- **Bundled Runtime:** Node.js `v24.20.0` (Windows x64) — no separate Node or npm installation required on target PCs
-- **SHA-256:**
-  ```text
-  d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8
-  ```
+| Platform | Package | Size | SHA-256 Digest | Download |
+|---|---|---|---|---|
+| **Windows x64** | Self-contained GUI Installer (`Setup.exe`) | `35.9 MB` (`37,638,656 B`) | `d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8` | [Download `.exe`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-updated-x64.exe) |
+| **Linux x64 Server** | Self-extracting Terminal Installer (`.run`) | `45.1 MB` (`47,253,776 B`) | `f6983561cc6017557becddd557ca6bf8a0853d2509e08fe37a5b046c89bd3768` | [Download `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
+| **Linux x64 Archive** | Standard Extractable Archive (`.tar.gz`) | `45.1 MB` (`47,252,879 B`) | `504909e718355c26f59922ef319b45b723aa4dba73514d86ee30ff82472f464a` | [Download `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
+| **Checksums** | Verified Release Digests | `341 B` | — | [SHA256SUMS.txt](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/SHA256SUMS.txt) |
 
-Verify checksum in PowerShell after downloading:
-
-```powershell
-Get-FileHash .\Architects-To-Do-List-Setup-1.8.5-updated-x64.exe -Algorithm SHA256
-```
-
-During installation, you choose the installation directory, server port, and optional local-network (LAN) binding. On first launch, copy the 64-character one-time Setup Token displayed by the installer (valid for 30 minutes) to initialize your office and owner account.
-
----
-
-## Linux Server Terminal Installation (`linux-x64`)
-
-A self-contained Linux x64 offline installer with bundled Node.js `v24.20.0` (`node:sqlite` WAL enabled) is available on the same [**GitHub Release**](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated) — no system Node.js or npm required on the target server:
-
-- **Self-Extracting Terminal Installer:** `Architects-To-Do-List-Setup-1.8.5-linux-x64.run` (`47,253,776` bytes / SHA-256: `f6983561cc6017557becddd557ca6bf8a0853d2509e08fe37a5b046c89bd3768`)
-- **Extractable Archive:** `Architects-To-Do-List-1.8.5-linux-x64.tar.gz` (`47,252,879` bytes / SHA-256: `504909e718355c26f59922ef319b45b723aa4dba73514d86ee30ff82472f464a`)
+### Linux Server (One-Step Terminal Wizard)
 
 ```bash
 curl -fsSLO https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run
@@ -44,70 +42,110 @@ chmod +x Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 sudo ./Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 ```
 
-The interactive terminal wizard provides exact feature parity with Windows Setup: custom installation and separated office data paths (`/opt/archoffice` and `/var/lib/archoffice`), port (`1024–65535`), `loopback` vs `lan` binding, optional `ARCHOFFICE_PUBLIC_ORIGINS` / `ARCHOFFICE_TRUST_PROXY` for Nginx/Caddy HTTPS reverse proxies, one-time 30-minute Setup Token issuance (plus optional headless terminal owner creation), `systemd` (`archoffice.service`) with a dedicated unprivileged user, `archoffice` CLI (`start|stop|restart|status|logs|url|uninstall`), and data-preserving upgrades/uninstallation. See [`docs/27-linux-server-install.fa.md`](docs/27-linux-server-install.fa.md).
+- Chooses separated installation (`/opt/archoffice`) and office data (`/var/lib/archoffice`) paths, port (`1024–65535`), `loopback`/`lan` binding, and optional Reverse Proxy origins.
+- Issues the one-time **64-character Setup Token** (30-minute TTL) and optionally initializes the owner account directly inside the terminal.
+- Registers an unprivileged `archoffice` user and `systemd` service (`archoffice.service`) alongside the `archoffice` management CLI (`status`, `start`, `stop`, `restart`, `logs`, `url`, `uninstall`).
+
+### Windows Desktop
+
+Run **`Architects-To-Do-List-Setup-1.8.5-updated-x64.exe`**, choose your folder, port, and optional LAN access, confirm the one-time 64-character Setup Token (valid 30 minutes), and manage the background tray launcher (`OfficeWorkspace.exe`).
+
+```powershell
+# Verify checksum after downloading
+Get-FileHash .\Architects-To-Do-List-Setup-1.8.5-updated-x64.exe -Algorithm SHA256
+```
+
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+    UI["Browser UI (fa RTL / en LTR)\nSolar Hijri & Gregorian · Custom Login Motion"] -->|HTTP / SSE / Range 206| Proxy["Direct Localhost / LAN\nor Nginx / Caddy TLS Proxy"]
+    Proxy -->|Host · Origin · CSRF · scrypt Sessions| Core["Node.js 24 HTTP Core (server.cjs)"]
+    Core --> DB["Partitioned SQLite WAL (office.db)\n+ setup-status.json + writer.lock"]
+    Core --> Files["Scoped Private Binary Store (files/)\nMagic-Byte Verified · CSP Sandbox"]
+    Core --> Backups["Encrypted Backups (backups/)\nAES-256-GCM + Integrity Check"]
+```
 
 ---
 
 ## Key Capabilities
 
-### Workspace, Scheduling & Team Roles
-- **Projects & Architecture Catalog:** Create contracts with fixed-string currency amounts (no floating-point precision loss), client source bank account selection, and a built-in 43-item architectural task catalog.
-- **Workday Calendar & Dependencies:** Configure Solar Hijri or Gregorian calendars, custom working days, and workday hours; calculates elapsed workdays, delivery margin/buffer, predecessor dependencies, and staff allocation warnings.
-- **9 Distinct Roles & Strict v17 Scoped Access:** `OWNER`, `PM`, `ARCHITECT`, `DRAFTER`, `ENGINEER`, `SUPERVISOR`, `FINANCE`, `ADMIN`, `MEMBER`. Employees only receive assigned projects, permitted tasks/meetings, and private files; financial visibility requires explicit `financeAccess` alongside project assignment.
-- **Personal Profiles & Daily View (`My work today`):** Staff edit personal contact metadata and profile avatars (up to 5 MiB) without elevating roles or mutating usernames; overdue tasks, participant meetings, and manager review queues appear in a unified daily view.
-
-### CRM & Financial Ledger
-- **Clients, Contacts & Reusable Bank Accounts:** Store up to 5 source bank accounts per client and reuse them across projects; completed client/project deletions preserve linked financial and operational records in history.
-- **Debt-Only Expenses & Receipt Allocation Limits:** Project expenses increase client debt cleanly without fake payment metadata. Customer payments are recorded in Receipts (`CASH`, `CARD`, `TRANSFER`, `CHEQUE`) with strict ceiling checks against contract budget + expenses − active payment stage commitments.
-- **Audit Ledger & Closed Accounting Periods:** Signed project financial ledger, owner-controlled accounting period open/close locking (with recorded reasons), and full financial mutation audit history.
-
-### Project Controls & Drawing Reviews (v1.8)
-- **Contract Change Addenda:** Draft, submit with project evidence, and require explicit owner approval to apply fee and calendar extensions atomically.
-- **Immutable Baselines & Schedule Comparison:** Snapshot project schedules with task dependencies and compare current progress against approved baselines (`timeline` SVG chart + task shift table).
-- **Internal Costing & Live Timer:** Owner-only date-keyed employee hourly rates, internal office costs (never added to customer debt), profitability margins, live work timer, and 0.01-hour precision time logging.
-- **Meeting Decision Linking & Drawing Review:** Turn individual minutes decisions into linked tasks; log revision-pinned drawing issues with local TXT text extraction and normalized Persian/Arabic full-text search (optional external local tools handle scanned PDFs/images).
-
-### Real-Time Chat, Work Orders & Tabbed Settings
-- **Private Internal Chat (`SSE`):** Real-time updates via Server-Sent Events (`GET /api/chat/events`), online/busy/DND presence, header-based attachment uploads validated with magic bytes, voice recording, timed edit (`15m`) and delete (`1m`), and configurable local retention cleanup.
-- **Company Work Orders:** Independent itemized checklists assigned across staff with unread tracking, mandatory unfinished reasons, and report revision history.
-- **Tabbed Settings Interface:** Six focused tabs (`Office & letterhead`, `Time, language & calendar`, `Sign-in appearance`, `Conversations`, `Network & shortcut`, `Office bank accounts`) plus draggable/customizable login-motion artwork (image or WebM/MP4 up to 20 MiB with bounded HTTP `Range` `206` streaming).
-
-### Security, Persistence & Recovery
-- **Partitioned SQLite Storage:** `office.db` (`node:sqlite` WAL) with partitioned tables per domain and automatic one-time migration from legacy `state.json`, plus isolated `setup-status.json`.
-- **Hardened Auth & Transport:** Async `crypto.scrypt` password hashing (10–256 ASCII characters) with uniform dummy verification against username enumeration, rate limiting (`login-rate.cjs`), global/per-user session caps, strict `HttpOnly; SameSite=Strict` cookies, CSRF tokens, Host/Origin/Fetch-Metadata validation, and `CSP` + `sandbox` document previews.
-- **Offline Recovery, Backups & Recycle Bin:** Eight one-time personal recovery codes, owner emergency recovery key, 15-minute temporary reset tokens, AES-256-GCM automatic and portable passphrase-encrypted backups, and owner recycle bin supporting restore and permanent erasure (blocked cleanly if within a closed accounting period).
-- **Ed25519 About Integrity:** Protected developer attribution assets verified via [about.signature.json](about.signature.json) and `npm run about:verify`.
+| Area | Highlights |
+|---|---|
+| **Projects & Scheduling** | Built-in **43-item architectural task catalog**, fixed-string financial amounts (zero float drift), Solar Hijri / Gregorian calendar modes, configurable workdays & working hours, task predecessor chains, buffer analysis, and staff allocation warnings. |
+| **Role-Based Scoped Access** | **9 roles** (`OWNER`, `PM`, `ARCHITECT`, `DRAFTER`, `ENGINEER`, `SUPERVISOR`, `FINANCE`, `ADMIN`, `MEMBER`) enforcing strict v17 project-scoped isolation across clients, contacts, documents, meetings, and finance (`financeAccess`). |
+| **Financial Ledger & Control** | Up to 5 reusable source accounts per client, history preservation on deletion, **debt-only project expenses**, receipt allocation ceilings against contract obligations, financial audit ledger, and owner-controlled **closed accounting periods**. |
+| **Project Controls & Drawing Reviews (v1.8)** | Contract change addenda requiring owner approval & client evidence, immutable schedule baselines with SVG timeline shift comparison, confidential internal hourly costing & live work timer (`0.01h`), meeting decision-to-task linking, and revision-pinned drawing issue tracking with local TXT search (optional `tesseract` / `pdftotext` / `pdftoppm`). |
+| **Live Chat (`SSE`) & Work Orders** | Real-time messaging & read receipts over `/api/chat/events`, presence controls (`busy` / `appear offline`), header-based uploads verified with magic bytes, voice messages, timed edit (`15m`) / delete (`1m`), retention cleanup, plus independent staff checklists (`Work Orders`) with revisioned completion reports. |
+| **Tabbed Settings & Login Studio** | Settings organized cleanly into **6 topic tabs** (`Office & letterhead`, `Time, language & calendar`, `Sign-in appearance`, `Conversations`, `Network & shortcut`, `Office bank accounts`), customizable login animation/copy/media (up to 20 MiB with HTTP `206` streaming), and one-click LAN shortcut bundles. |
+| **Security & Recovery** | Async `crypto.scrypt` passwords (10–256 ASCII chars) with dummy timing equalization, anti-DoS login rate limiting, bounded session caps, `HttpOnly; SameSite=Strict` cookies (`; Secure` behind TLS proxy), 8 one-time recovery codes, owner emergency recovery key, AES-256-GCM encrypted backups, owner recycle bin with restore & **permanent erasure**, and Ed25519 signed developer attribution ([`about.signature.json`](about.signature.json)). |
 
 ---
 
-## Running from Source
+<details>
+<summary><strong>Linux Server Management CLI & Nginx Reverse Proxy Configuration</strong></summary>
 
-**Prerequisites:** Node.js `>=24.0.0 <25` (zero third-party runtime dependencies required to start the server; `npm install` is only needed for `check:prisma`, `check:api`, `check:database` dev tools).
+### Everyday `archoffice` Commands
 
-```powershell
-# Start local runtime server on http://127.0.0.1:4174
-npm start
+```bash
+sudo archoffice status     # Service & active release status
+sudo archoffice restart    # Restart after editing /etc/archoffice/env
+sudo archoffice logs       # Tail last 100 systemd journal lines
+archoffice url             # Show loopback, LAN IPv4, and public proxy URLs
+sudo archoffice uninstall  # Cleanly remove binaries & service while keeping office.db
 ```
 
-### Environment Variables
+### HTTPS Reverse Proxy Example (Nginx + `/etc/archoffice/env`)
+
+In `/etc/archoffice/env`:
+```dotenv
+ARCHOFFICE_BIND=loopback
+ARCHOFFICE_TRUST_PROXY=1
+ARCHOFFICE_PUBLIC_ORIGINS=https://office.example.com
+```
+
+In Nginx (`proxy_buffering off` preserves real-time SSE chat delivery):
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:4174;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Running from Source & Environment Variables</strong></summary>
+
+**Prerequisites:** Node.js `>=24.0.0 <25` (zero runtime npm packages needed to run `server.cjs`).
+
+```bash
+npm start
+```
 
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `4174` | HTTP listening port (`0` for ephemeral port) |
 | `ARCHOFFICE_BIND` | `loopback` | `loopback` (`127.0.0.1`) or `lan` (`0.0.0.0`) |
-| `ARCHOFFICE_DATA_DIR` | `../../work/archoffice-runtime` | Directory storing `office.db`, `setup-status.json`, `files/`, `backups/` |
-| `ARCHOFFICE_PUBLIC_ORIGINS` | *(empty)* | Optional comma-separated public `http://`/`https://` origins (for Nginx/Caddy reverse proxies) |
-| `ARCHOFFICE_TRUST_PROXY` | `0` | Set to `1` only behind a local loopback TLS proxy to honor `X-Forwarded-Proto` (`Secure` cookies) & `X-Forwarded-For` |
+| `ARCHOFFICE_DATA_DIR` | `../../work/archoffice-runtime` | Directory holding `office.db`, `setup-status.json`, `files/`, `backups/` |
+| `ARCHOFFICE_PUBLIC_ORIGINS` | *(empty)* | Optional comma-separated allowed public `http://` / `https://` origins |
+| `ARCHOFFICE_TRUST_PROXY` | `0` | Enable (`1`) only behind a local loopback TLS reverse proxy |
 
-*(Note: A fresh empty `ARCHOFFICE_DATA_DIR` requires a valid setup token written in `setup-status.json` matching the Windows installer / setup fixture flow.)*
+</details>
 
----
+<details>
+<summary><strong>Verification, Contracts & Documentation Index</strong></summary>
 
-## Verification & Design Contracts
+- **Design Contracts:** [OpenAPI 3.1](api/openapi.json) (175 paths, 236 operations) · [Prisma Schema](prisma/schema.prisma) (53 PostgreSQL models + RLS/triggers) · [Requirements Traceability](docs/07-traceability.json) (`FR-01` – `FR-30`)
+- **Verify Signed Attribution:** `npm run about:verify && npm run check:about-integrity`
+- **Run Core Verification Suite (`npm install && npm run check`):** Runs `check:prisma`, `check:api`, `check:database` (PGlite PostgreSQL 19.0), `check:ui`, `check:setup-token`, `check:login-rate`, `check:security-auth`, `check:linux-proxy`, `check:chat`, `check:chat-retention`, `check:chat-actions`, `check:chat-signatures`, `check:trash-permanent`, and `check:work-orders`.
+- **Full Persian Docs:** Browse all 27 technical specifications and manuals in [`docs/`](docs), including [`docs/22-windows-install.fa.md`](docs/22-windows-install.fa.md) and [`docs/27-linux-server-install.fa.md`](docs/27-linux-server-install.fa.md).
 
-- **Target Design Specs:** [OpenAPI 3.1](api/openapi.json) (175 paths, 236 operations), [Prisma Schema](prisma/schema.prisma) (53 PostgreSQL models + RLS/triggers SQL), and [FR Traceability](docs/07-traceability.json) (FR-01 – FR-30).
-- **Core Test Suite (`npm run check`):** Runs `check:prisma`, `check:api`, `check:database` (PGlite PostgreSQL 19.0), `check:ui`, `check:setup-token`, `check:login-rate`, `check:security-auth`, `check:chat`, `check:chat-retention`, `check:chat-actions`, `check:chat-signatures`, `check:trash-permanent`, and `check:work-orders`.
-- **About Verification:** `npm run about:verify` and `npm run check:about-integrity`.
-- **Extended API & Playwright Browser Suites:** Detailed scripts in `checks/` (browser suites require Microsoft Edge / Chromium and `PLAYWRIGHT_MODULE`).
-
-For detailed Persian module documentation, see [README.fa.md](README.fa.md) and [`docs/`](docs).
+</details>

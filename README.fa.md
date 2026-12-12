@@ -1,42 +1,40 @@
-# سامانه مدیریت دفتر معماری (`Architect’s To-Do List`) — نسخه ۱٫۸٫۵
+<div align="center">
 
-[فارسی](README.fa.md) | [English](README.md)
+# سامانه مدیریت دفتر معماری (`Architect’s To-Do List`)
 
-رابط حرفه‌ای دوزبانه (فارسی/انگلیسی) با ذخیره پایدار محلی بر پایه `SQLite` (`node:sqlite` WAL)، نگهداری سوابق هنگام حذف، محاسبه بدهی شامل هزینه پروژه، کنترل پروژه و بازبینی اسناد، گفت‌وگوی زنده (SSE)، دستور کار همکاران و بازیابی آفلاین.
+**پلتفرم دوزبانه، آفلاین‌محور و خودمیزبان مدیریت پروژه‌های معماری، امور مالی و همکاری تیمی روی Node.js 24 و SQLite WAL**
+
+[![نسخه ۱.۸.۵](https://img.shields.io/badge/Release-v1.8.5--updated-0f766e?style=for-the-badge&logo=github)](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated)
+[![Node.js 24](https://img.shields.io/badge/Node.js-v24.20.0_Zero--Deps-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](package.json)
+[![SQLite WAL](https://img.shields.io/badge/Database-node%3Asqlite_WAL-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](storage.cjs)
+[![پلتفرم‌ها](https://img.shields.io/badge/Platforms-Windows_x64_%7C_Linux_x64-1e293b?style=for-the-badge)](#دریافت-و-نصب-سریع)
+[![زبان و تقویم](https://img.shields.io/badge/UI-فارسی_شمسی_%7C_English-4f46e5?style=for-the-badge)](ui/workspace.html)
+
+**[فارسی](README.fa.md)** · **[English](README.md)** · **[راهنمای سرور لینوکس](docs/27-linux-server-install.fa.md)** · **[راهنمای نصب ویندوز](docs/22-windows-install.fa.md)** · **[صفحه انتشار در گیت‌هاب](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated)**
+
+</div>
+
+---
+
+سامانه **Architect’s To-Do List (`ArchOffice`)** تمام چرخه کاری یک دفتر معماری — از تعریف قرارداد و کاتالوگ وظایف معماری تا حسابداری بدهی و دریافت‌های کارفرما، کنترل پروژه، بازبینی نقشه، گفت‌وگوی زنده داخلی (`SSE`)، دستور کار همکاران و پشتیبان رمزنگاری‌شده آفلاین — را در یک سرویس محلی یکپارچه و **بدون نیاز به هیچ کتابخانه خارجی در زمان اجرا** ارائه می‌دهد.
 
 > [!NOTE]
-> این نرم‌افزار برای میزبانی محلی **یک دفتر در هر نصب و پوشه داده** طراحی شده است و ارتباط پیش‌فرض آن روی HTTP محلی (`loopback` یا شبکه داخلی با `ARCHOFFICE_BIND=lan`) است؛ پیاده‌سازی داخلی `HTTPS/TLS` روی سرور HTTP محلی فعال نیست، بنابراین در شبکه محلی فقط در بستر شبکه خصوصی مطمئن یا پشت یک TLS Proxy استفاده شود.
+> هر نصب برای **یک دفتر مجزا** روی پایگاه داده `office.db` (`node:sqlite` WAL) و ارتباط HTTP پیش‌فرض (`loopback` روی `127.0.0.1` یا شبکه محلی با `lan`) طراحی شده است. پیاده‌سازی داخلی HTTPS/TLS فعال نیست؛ بنابراین برای استفاده چندکاربره در شبکه از بستر خصوصی مطمئن یا یک TLS Proxy (مانند Nginx یا Caddy با `ARCHOFFICE_TRUST_PROXY=1`) استفاده کنید.
 
 ---
 
-## دریافت نسخه نصب‌کننده ویندوز (EXE)
+## دریافت و نصب سریع
 
-آخرین نسخه نصب‌کننده ویندوز ۶۴ بیتی (`Architects-To-Do-List-Setup-1.8.5-updated-x64.exe`) از بخش **GitHub Releases** قابل دریافت است:
+هر دو بسته ویندوز و لینوکس دارای موتور داخلی تأییدشده **Node.js `v24.20.0`** هستند؛ روی کامپیوتر مقصد یا سرور لینوکس نیازی به نصب جداگانه Node یا `npm` نیست.
 
-- **صفحه انتشار:** [`v1.8.5-updated`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated)
-- **نام فایل:** `Architects-To-Do-List-Setup-1.8.5-updated-x64.exe` (`37,638,656` بایت / حدود ۳۵٫۹ مگابایت)
-- **موتور همراه:** Node.js `v24.20.0` x64 داخلی (نیاز به نصب جداگانه Node یا npm روی سیستم مقصد ندارد)
-- **کد صحت (SHA-256):**
-  ```text
-  d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8
-  ```
+| پلتفرم | بسته نصبی | حجم | هش بررسی صحت (`SHA-256`) | لینک مستقیم |
+|---|---|---|---|---|
+| **ویندوز ۶۴ بیتی** | نصب‌کننده گرافیکی تک‌فایلی (`.exe`) | `35.9 MB` (`37,638,656 B`) | `d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8` | [دانلود `.exe`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-updated-x64.exe) |
+| **سرور لینوکس ۶۴ بیتی** | نصب‌کننده ترمینالی خوداستخراج (`.run`) | `45.1 MB` (`47,253,776 B`) | `f6983561cc6017557becddd557ca6bf8a0853d2509e08fe37a5b046c89bd3768` | [دانلود `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
+| **آرشیو لینوکس ۶۴ بیتی** | آرشیو استاندارد قابل بررسی (`.tar.gz`) | `45.1 MB` (`47,252,879 B`) | `504909e718355c26f59922ef319b45b723aa4dba73514d86ee30ff82472f464a` | [دانلود `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
+| **چک‌سام فایل‌ها** | امضای هش کل فایل‌ها | `341 B` | — | [SHA256SUMS.txt](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/SHA256SUMS.txt) |
 
-بررسی صحت فایل در PowerShell پس از دانلود:
-
-```powershell
-Get-FileHash .\Architects-To-Do-List-Setup-1.8.5-updated-x64.exe -Algorithm SHA256
-```
-
-هنگام نصب، پوشه نصب، پورت سرور و دسترسی در شبکه محلی انتخاب می‌شوند؛ راهنمای گام‌به‌گام نصب در [راهنمای نصب ویندوز](docs/22-windows-install.fa.md) قرار دارد. در اولین اجرا، کد ۶۴ کاراکتری راه‌اندازی (`Setup token` نمایش‌داده‌شده در پایان نصب با اعتبار ۳۰ دقیقه) را برای ساخت دفتر و حساب مدیر وارد کنید.
-
----
-
-## نصب روی سرور لینوکس با ترمینال (`linux-x64`)
-
-نصب‌کننده آفلاین و تک‌فایلی لینوکس ۶۴ بیتی (همراه با Node.js `v24.20.0` داخلی و بدون نیاز به نصب پیش‌نیاز روی سرور) از همان صفحه [**GitHub Releases**](https://github.com/mohsenk2159/Architects-To-Do-List/releases/tag/v1.8.5-updated) قابل دریافت است:
-
-- **نصب‌کننده خوداستخراج ترمینالی:** `Architects-To-Do-List-Setup-1.8.5-linux-x64.run` (`47,253,776` بایت — SHA-256: `f6983561cc6017557becddd557ca6bf8a0853d2509e08fe37a5b046c89bd3768`)
-- **آرشیو قابل استخراج دستی:** `Architects-To-Do-List-1.8.5-linux-x64.tar.gz` (`47,252,879` بایت — SHA-256: `504909e718355c26f59922ef319b45b723aa4dba73514d86ee30ff82472f464a`)
+### نصب سریع روی سرور لینوکس (ترمینال)
 
 ```bash
 curl -fsSLO https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run
@@ -44,47 +42,119 @@ chmod +x Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 sudo ./Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 ```
 
-ویزارد ترمینالی لینوکس دقیقاً همان امکانات و امنیت نسخه ویندوز را پیاده می‌کند: انتخاب مسیر نصب (`/opt/archoffice`) و پوشه جداگانه داده‌ها (`/var/lib/archoffice`)، پورت، اتصال `loopback`/`lan`، تنظیم اختیاری دامنه و Reverse Proxy، صدور و تأیید کد یک‌بارمصرف ۳۰ دقیقه‌ای راه‌اندازی مدیر (به‌علاوه امکان ساخت مدیر مستقیم در ترمینال)، سرویس خودکار `systemd` (`archoffice.service`)، دستور مدیریت `archoffice status|start|stop|restart|logs|url|uninstall` و حفظ کامل داده‌ها هنگام ارتقا و حذف. جزئیات کامل و تنظیمات Nginx/SSH در [راهنمای سرور لینوکس](docs/27-linux-server-install.fa.md) آمده است.
+- انتخاب مسیر برنامه (`/opt/archoffice`) جدا از پوشه داده‌های دفتر (`/var/lib/archoffice`)، پورت (`1024–65535`)، حالت `loopback`/`lan` و تنظیم اختیاری دامنه Reverse Proxy.
+- تولید کد یک‌بارمصرف ۶۴ کاراکتری مدیر (با اعتبار ۳۰ دقیقه) و امکان ساخت مدیر همین داخل ترمینال یا از طریق مرورگر/تونل SSH.
+- نصب خودکار سرویس `systemd` (`archoffice.service`) با کاربر محدود `archoffice` و دستور مدیریتی `archoffice status|start|stop|restart|logs|url|uninstall` با حفظ داده‌ها در ارتقا و حذف.
+
+### نصب روی ویندوز
+
+فایل `Architects-To-Do-List-Setup-1.8.5-updated-x64.exe` را اجرا کنید، مسیر نصب و پورت و دسترسی شبکه محلی را برگزینید، کد ۶۴ کاراکتری راه‌اندازی (معتبر تا ۳۰ دقیقه) را یادداشت کنید و برنامه را از آیکون کنار ساعت مدیریت نمایید.
+
+```powershell
+# بررسی صحت فایل دانلودشده در PowerShell
+Get-FileHash .\Architects-To-Do-List-Setup-1.8.5-updated-x64.exe -Algorithm SHA256
+```
+
+---
+
+## معماری کلی سیستم
+
+```mermaid
+flowchart LR
+    UI["رابط کاربری مرورگر (فارسی RTL / انگلیسی LTR)\nتقویم هجری شمسی و میلادی · صفحه ورود سفارشی"] -->|HTTP / SSE / Range 206| Proxy["اجرای محلی یا شبکه (LAN)\nیا پروکسی HTTPS (Nginx / Caddy)"]
+    Proxy -->|Host · Origin · CSRF · نشست‌های scrypt| Core["هسته سرور Node.js 24 (server.cjs)"]
+    Core --> DB["پایگاه داده چندجدولی SQLite WAL (office.db)\n+ setup-status.json + writer.lock"]
+    Core --> Files["مخزن فایل‌های خصوصی (files/)\nاعتبارسنجی Magic Bytes · پیش‌نمایش ایزوله CSP"]
+    Core --> Backups["پشتیبان‌های رمزنگاری‌شده (backups/)\nAES-256-GCM + بررسی سلامت قبل از بازیابی"]
+```
 
 ---
 
 ## قابلیت‌های کلیدی
 
-- **نسخه ۱٫۵ (حفظ سوابق، بدهی و صفحه ورود):** حذف مشتری، پروژه یا کارمند سوابق کاری و مالی مرتبط را از بین نمی‌برد؛ مشتری دارای پروژه فعال یا متوقف‌شده قابل حذف نیست. هزینه‌های ثبت‌شده فقط به بدهی کارفرما افزوده می‌شوند و دریافت‌ها و مراحل پرداخت از سقف بدهی عبور نمی‌کنند. سقف تصویر پروفایل ۵ مگابایت است و صفحه ورود دارای انتخابگر فارسی/English، لوگوی دفتر و پویانمایی آفلاین با قابلیت جابه‌جایی متون و رسانه سفارشی تا ۲۰ مگابایت (با استریم `Range 206`) است. [رفتار و فرمول‌های نسخه ۱٫۵](docs/14-v1.5-preservation-debt-login.fa.md).
-- **نسخه ۱٫۶ (تاب‌آوری، اسناد و کارهای امروز):** پشتیبان رمزگذاری‌شده `AES-256-GCM` خودکار و قابل‌انتقال، بررسی سلامت پیش از بازیابی، سطل بازیافت مدیر همراه با بازگردانی و **حذف دائمی (با کنترل دوره مالی بسته)**، دفتر حسابرسی مالی و بستن دوره، نسخه‌بندی و تأیید اسناد، «کارهای امروز من» و صفحه مدیریت دسترسی‌ها. [راهنمای نسخه ۱٫۶](docs/16-v1.6-reliability-documents-workday.fa.md).
-- **نسخه ۱٫۷ (دسترسی دامنه‌بندی‌شده):** دسترسی هر همکار بر پایه مدیر واقعی پروژه، وظیفه واگذارشده یا مجوز صریح مدیر دفتر محدود می‌شود؛ مجوز مالی فقط روی پروژه‌های مجاز اعمال شده و اطلاعات حساس کارفرما، اسناد و جلسات خصوصی از سایر کاربران پنهان می‌مانند. [راهنمای دسترسی نسخه ۱٫۷](docs/17-scoped-access.fa.md).
-- **نسخه ۱٫۸ (کنترل پروژه و بازبینی اسناد):** درخواست تغییر و الحاقیه قرارداد با نیاز به تأیید مدیر و مدرک کارفرما، ثبت برنامه مبنا و مقایسه تغییرات زمانی، نرخ هزینه ساعتی داخلی و محاسبه سود محرمانه (فقط مدیر)، زمان‌سنج کار و ثبت زمان با دقت ۰٫۰۱ ساعت، تبدیل تصمیم‌های جلسه به وظیفه و ثبت ایرادهای نسخه دقیق نقشه همراه با جستجوی محلی متن. [راهنمای نسخه ۱٫۸](docs/18-v1.8-controls-reviews.fa.md).
-- **گفت‌وگوی زنده (SSE) و دستور کار همکاران:** ارسال و دریافت آنی پیام و وضعیت خواندن با Server-Sent Events (`/api/chat/events`)، وضعیت حضور کارکنان، ویرایش/حذف زمان‌دار (`۱۵` دقیقه / `۱` دقیقه)، ارسال فایل و پیام صوتی با ارسال متادیتا در Header و اعتبارسنجی Magic Bytes، نگهداری دوره‌ای فایل‌ها و سیستم مستقل دستور کار (چک‌لیست و گزارش کار).
-- **تنظیمات سربرگ‌بندی‌شده و بهبودهای اخیر:** دسته‌بندی بخش تنظیمات در ۶ سربرگ مجزا (`مشخصات دفتر و سربرگ`، `زمان، زبان و تقویم`، `ظاهر صفحه ورود`، `گفت‌وگو`، `شبکه و میانبر همکاران` و `حساب‌های بانکی دفتر`)، رمزنگاری ناهمگام `crypto.scrypt` با پشتیبانی رمز عبور تا ۲۵۶ کاراکتر، محدودیت و پاکسازی نشست‌ها، کش امن فایل‌های ایستا با `ETag` و استریم دانلود تمام فایل‌ها.
+| بخش | امکانات اصلی |
+|---|---|
+| **پروژه‌ها و زمان‌بندی** | **کاتالوگ ۴۳ فعالیت استاندارد معماری**، مبالغ رشته‌ای دقیق بدون خطای ممیز شناور، تقویم شمسی و میلادی، تنظیم روزها و ساعات کاری، پیش‌نیازهای وظایف، تحلیل حاشیه زمانی و هشدار تداخل نفر-ساعت. |
+| **نقش‌ها و دسترسی دامنه‌بندی‌شده (v1.7)** | **۹ نقش مجزا** (`OWNER`, `PM`, `ARCHITECT`, `DRAFTER`, `ENGINEER`, `SUPERVISOR`, `FINANCE`, `ADMIN`, `MEMBER`)؛ محدودیت نمایش پروژه‌ها، جلسات و اسناد خصوصی به افراد مرتبط و جداسازی مجوز مالی (`financeAccess`). |
+| **مشتریان، مالی و دوره‌های بسته** | ثبت تا ۵ حساب بانکی مبدأ برای هر کارفرما، حفظ سوابق پس از حذف، ثبت هزینه به‌عنوان **افزاینده بدهی واقعی مشتری**، سقف کنترل‌شده برای دریافت‌ها و مراحل پرداخت، دفتر حسابرسی و قفل‌کردن دوره مالی با ثبت دلیل. |
+| **کنترل پروژه و بازبینی نقشه (v1.8)** | الحاقیه تغییر قرارداد نیازمند مدرک و تأیید مدیر، ثبت برنامه مبنا و مقایسه انحراف زمانی روی نمودار، نرخ هزینه ساعتی داخلی و محاسبه سود محرمانه مدیر، زمان‌سنج زنده (`۰٫۰۱` ساعت)، تبدیل مصوبات جلسه به وظیفه و ثبت ایرادهای نسخه دقیق نقشه همراه با جستجوی محلی متن. |
+| **گفت‌وگوی زنده (`SSE`) و دستور کار** | ارسال و دریافت آنی پیام و وضعیت خوانده‌شدن روی `/api/chat/events`، وضعیت حضور کارکنان، آپلود فایل و صدا با اعتبارسنجی Magic Bytes و ارسال نام در Header، ویرایش (`۱۵` دقیقه) و حذف (`۱` دقیقه) زمان‌دار، نگهداری خودکار و سامانه مستقل چک‌لیست‌های دستور کار. |
+| **تنظیمات ۶ سربرگی و ظاهر ورود** | دسته‌بندی کامل تنظیمات در ۶ سربرگ مجزا (`مشخصات دفتر و سربرگ`، `زمان، زبان و تقویم`، `ظاهر صفحه ورود`، `گفت‌وگو`، `شبکه و میانبر همکاران`، `حساب‌های بانکی دفتر`)، جابه‌جایی متون و بارگذاری تصویر/ویدئو (تا ۲۰ مگابایت با استریم `Range 206`). |
+| **امنیت، تاب‌آوری و بازیابی** | رمزنگاری ناهمگام `crypto.scrypt` (پشتیبانی از رمز عبور ۱۰ تا ۲۵۶ کاراکتر) با زمان‌پاسخ همسان در ورود، جلوگیری از DoS نام کاربری جعلی، مدیریت سقف نشست‌ها، ۸ کد بازیابی شخصی و کلید اضطراری مدیر، پشتیبان خودکار `AES-256-GCM`، سطل بازیافت با **حذف دائمی مشروط به باز بودن دوره مالی** و تأیید امضای Ed25519 بخش درباره توسعه‌دهنده ([`about.signature.json`](about.signature.json)). |
 
 ---
 
-## اجرا از سورس و توسعه
+<details>
+<summary><strong>مدیریت سرویس لینوکس (`archoffice`) و تنظیمات Nginx (HTTPS)</strong></summary>
 
-پیش‌نیاز اجرا: Node.js نسخه `>=24.0.0 <25` (سرور اصلی بدون نیاز به هیچ بسته خارجی `npm` و فقط با ماژول‌های داخلی Node اجرا می‌شود).
+### دستورات پرکاربرد روی سرور لینوکس
+
+```bash
+sudo archoffice status     # بررسی وضعیت سرویس و نسخه فعال
+sudo archoffice restart    # راه‌اندازی مجدد پس از تغییر /etc/archoffice/env
+sudo archoffice logs       # مشاهده ۱۰۰ خط آخر لاگ systemd
+archoffice url             # نمایش نشانی‌های محلی، شبکه و عمومی
+sudo archoffice uninstall  # حذف برنامه و سرویس با حفظ کامل office.db و فایل‌ها
+```
+
+### نمونه اتصال امن پشت Nginx (SSL/TLS)
+
+در `/etc/archoffice/env`:
+```dotenv
+ARCHOFFICE_BIND=loopback
+ARCHOFFICE_TRUST_PROXY=1
+ARCHOFFICE_PUBLIC_ORIGINS=https://office.example.com
+```
+
+در تنظیمات سایت Nginx (غیرفعال‌سازی بافر برای کارکرد زنده `SSE`):
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:4174;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
+}
+```
+
+</details>
+
+<details>
+<summary><strong>اجرا از سورس و متغیرهای محیطی</strong></summary>
+
+پیش‌نیاز اجرا: **Node.js `>=24.0.0 <25`** (سرور اصلی بدون نیاز به `npm install` اجرا می‌شود).
 
 ```powershell
 npm start
 ```
 
-سپس برنامه را در **http://127.0.0.1:4174** باز کنید (در اولین راه‌اندازی خام، صدور `setup-status.json` یا اجرای نصب‌کننده ویندوز لازم است).
+| متغیر | پیش‌فرض | توضیح |
+|---|---|---|
+| `PORT` | `4174` | پورت HTTP سرور (`0` برای پورت پویا) |
+| `ARCHOFFICE_BIND` | `loopback` | `loopback` (`127.0.0.1`) یا `lan` (`0.0.0.0`) |
+| `ARCHOFFICE_DATA_DIR` | `../../work/archoffice-runtime` | پوشه نگهداری `office.db`، `setup-status.json`، `files/` و `backups/` |
+| `ARCHOFFICE_PUBLIC_ORIGINS` | *(خالی)* | دامنه‌های مجاز برای Reverse Proxy (مانند `https://office.example.com`) |
+| `ARCHOFFICE_TRUST_PROXY` | `0` | در صورت اجرا پشت پروکسی محلی HTTPS مقدار `1` قرار داده شود |
 
-- **مسیر پیش‌فرض داده‌ها:** پوشه `work/archoffice-runtime` (یا مسیر تعیین‌شده با `ARCHOFFICE_DATA_DIR`): شامل پایگاه‌داده `office.db` (`node:sqlite` WAL با انتقال خودکار از `state.json` نسخه‌های قبل)، `setup-status.json`، پوشه `files/`، `backups/` و قفل `writer.lock`.
-- **متغیرهای محیطی:** `PORT` (پیش‌فرض `4174`)، `ARCHOFFICE_BIND` (`loopback` یا `lan`)، `ARCHOFFICE_DATA_DIR` و تنظیمات اختیاری Reverse Proxy شامل `ARCHOFFICE_PUBLIC_ORIGINS` و `ARCHOFFICE_TRUST_PROXY=1`.
+</details>
 
----
+<details>
+<summary><strong>قراردادهای فنی، مستندات و اجرای آزمون‌ها</strong></summary>
 
-## مستندات فنی و آزمون‌ها
-
-- **اسناد طراحی هدف و معماری:** [OpenAPI 3.1](api/openapi.json) (۱۷۵ مسیر و ۲۳۶ عملیات)، [schema دیتابیس Prisma](prisma/schema.prisma) (۵۳ مدل PostgreSQL و قواعد RLS/تریگرها) و [جدول ردیابی FR-01 تا FR-30](docs/07-traceability.json).
-- **اصالت بخش درباره توسعه‌دهنده (Ed25519):**
+- **مستندات طراحی:** [OpenAPI 3.1](api/openapi.json) (`175` مسیر و `236` عملیات) · [Prisma Schema](prisma/schema.prisma) (`53` مدل PostgreSQL و قواعد RLS) · [جدول ردیابی FR-01 تا FR-30](docs/07-traceability.json)
+- **بررسی امضای بخش About (Ed25519):**
   ```powershell
   npm run about:verify
   npm run check:about-integrity
   ```
-- **مجموعه تست اصلی:**
+- **اجرای مجموعه آزمون‌های اصلی:**
   ```powershell
   npm install
   npm run check
   ```
-  شامل اعتبارسنجی Prisma، OpenAPI، پایگاه‌داده PGlite، بررسی نحوی کدها، Setup Token، امنیت ورود و Rate Limit، گفت‌وگوی زنده (SSE)، Magic Bytes فایل‌ها، حذف دائمی سطل بازیافت و دستور کار. سایر تست‌های API و مرورگر (Playwright با Edge/Chromium) در پوشه [checks/](checks/) و مستندات جزئیات در پوشه [docs/](docs/) قرار دارند.
+  شامل `check:prisma`، `check:api`، `check:database` (PGlite PostgreSQL 19.0)، `check:ui`، `check:setup-token`، `check:login-rate`، `check:security-auth`، `check:linux-proxy`، `check:chat`، `check:chat-retention`، `check:chat-actions`، `check:chat-signatures`، `check:trash-permanent` و `check:work-orders`.
+- **راهنماهای جامع فارسی:** ۲۷ سند کامل فنی و راهنمای کاربری در پوشه [`docs/`](docs) شامل [راهنمای نصب ویندوز](docs/22-windows-install.fa.md) و [راهنمای سرور لینوکس](docs/27-linux-server-install.fa.md).
+
+</details>
