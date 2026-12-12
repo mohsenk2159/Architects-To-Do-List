@@ -87,7 +87,7 @@ function ensureNoSymlinks(targetPath) {
 
 function validateLayout(installDir, dataDir) {
   if (equalPath(installDir, dataDir) || isUnder(installDir, dataDir) || isUnder(dataDir, installDir)) {
-    throw new Error("مسیر نصب برنامه و پوشه داده‌های دفتر باید کاملاً جدا باشند. / Application files and office data must use separate folders.");
+    throw new Error("Application files and office data must use separate folders.");
   }
   ensureNoSymlinks(installDir);
   ensureNoSymlinks(dataDir);
@@ -220,7 +220,7 @@ function readInstallState(installDir) {
   const statePath = path.join(installDir, "install-state.json");
   const state = readJsonBounded(statePath);
   if (state.format !== STATE_FORMAT || state.appId !== APP_ID || !equalPath(state.installDir, installDir)) {
-    throw new Error(`پوشه زیر یک نصب معتبر ${PRODUCT_NAME} نیست: ${installDir}`);
+    throw new Error(`This folder is not a valid ${PRODUCT_NAME} installation: ${installDir}`);
   }
   if (!Array.isArray(state.releases) || !state.releases.every(validateReleaseId)) {
     throw new Error("Invalid installed release list in install-state.json.");
@@ -305,7 +305,7 @@ function normalizePublicOrigins(raw) {
     if (!trimmed) continue;
     const parsed = new URL(trimmed);
     if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || (parsed.pathname && parsed.pathname !== "/") || parsed.search || parsed.hash) {
-      throw new Error(`Origin نامعتبر است: ${trimmed} (مثال معتبر: https://office.example.com)`);
+      throw new Error(`Invalid public origin: ${trimmed} (example: https://office.example.com)`);
     }
     if (!items.includes(parsed.origin)) items.push(parsed.origin);
   }
@@ -317,7 +317,7 @@ async function checkPortAvailable(port, bind) {
   await new Promise((resolve, reject) => {
     const srv = net.createServer();
     srv.once("error", err => {
-      reject(new Error(`پورت ${port} روی ${host} آزاد نیست (${err.code || err.message}). پورت دیگری انتخاب کنید یا سرویس قبلی را متوقف کنید.`));
+      reject(new Error(`Port ${port} on ${host} is unavailable (${err.code || err.message}). Choose another port or stop the running service first.`));
     });
     srv.listen({ port, host, exclusive: true }, () => {
       srv.close(closeErr => (closeErr ? reject(closeErr) : resolve()));
@@ -335,7 +335,7 @@ function checkFreeDiskSpace(targetDir, requiredBytes) {
   const stat = fs.statfsSync(probe, { bigint: true });
   const avail = stat.bavail * stat.bsize;
   if (avail <= BigInt(requiredBytes)) {
-    throw new Error(`فضای خالی دیسک در ${probe} کافی نیست.`);
+    throw new Error(`Not enough free disk space at ${probe} for a safe installation.`);
   }
 }
 
@@ -344,7 +344,7 @@ function checkInstallDirWritable(installDir, hasPrevious) {
   if (fs.existsSync(installDir)) {
     const entries = fs.readdirSync(installDir);
     if (entries.length > 0 && !hasPrevious) {
-      throw new Error(`پوشه نصب انتخاب‌شده (${installDir}) خالی نیست. یک پوشه جدید یا خالی انتخاب کنید.`);
+      throw new Error(`Selected installation folder (${installDir}) is not empty. Choose an empty or new directory.`);
     }
   } else {
     fs.mkdirSync(installDir, { recursive: true });
@@ -446,12 +446,12 @@ function parseInstallArgs(argv) {
       : discoverExistingInstall();
   if (existing) {
     if (opts.installSpecified && !equalPath(opts.installDir, existing.installDir)) {
-      throw new Error(`برای به‌روزرسانی باید همان محل نصب قبلی استفاده شود (${existing.installDir}).`);
+      throw new Error(`Updates must target the existing installation directory (${existing.installDir}).`);
     }
     opts.installDir = existing.installDir;
     opts.existingInstall = existing;
     if (opts.dataSpecified && !equalPath(opts.dataDir, existing.dataDir)) {
-      throw new Error(`مسیر داده دفتر با نصب قبلی هم‌خوانی ندارد (${existing.dataDir}).`);
+      throw new Error(`Office data directory does not match the existing installation (${existing.dataDir}).`);
     }
     opts.dataDir = existing.dataDir;
   } else {
@@ -520,7 +520,7 @@ function buildSystemdUnit({ installDir, dataDir, envFile, serviceUser }) {
 
 function ensureSystemUser(userName) {
   if (!/^[a-z_][a-z0-9_-]{0,30}$/.test(userName)) {
-    throw new Error(`نام کاربری سرویس نامعتبر است: ${userName}`);
+    throw new Error(`Invalid service username: ${userName}`);
   }
   const check = runCommand("id", ["-u", userName]);
   if (check.status === 0) return;
@@ -529,7 +529,7 @@ function ensureSystemUser(userName) {
     create = runCommand("adduser", ["--system", "--group", "--no-create-home", "--disabled-login", userName]);
   }
   if (create.status !== 0) {
-    throw new Error(`ساخت کاربر سرویس (${userName}) انجام نشد: ${create.stderr || create.stdout}`);
+    throw new Error(`Could not create system user (${userName}): ${create.stderr || create.stdout}`);
   }
 }
 
@@ -585,7 +585,7 @@ function askSecret(promptText) {
         if (ch === "\u0003") {
           cleanup();
           process.stdout.write("\n");
-          reject(new Error("لغو شد."));
+          reject(new Error("Cancelled."));
           return;
         }
         if (ch === "\u007f" || ch === "\b") {
@@ -613,40 +613,40 @@ async function interactiveWizard(opts, isUpgrade) {
   try {
     console.log("");
     console.log("=================================================================");
-    console.log(`  ${PRODUCT_NAME} — نصب‌کننده سرور لینوکس`);
-    console.log("  اطلاعات دفتر، پایگاه‌داده و پشتیبان‌ها در پوشه جداگانه محفوظ می‌مانند.");
+    console.log("  Architect's To-Do List -- Linux Server Installer");
+    console.log("  Office database, documents, and backups stay in a separate folder.");
     console.log("=================================================================");
     if (isUpgrade) {
-      console.log(`نصب قبلی شناسایی شد؛ ارتقا روی همان مسیر انجام می‌شود:\n  محل نصب: ${opts.installDir}\n  پوشه داده: ${opts.dataDir}`);
+      console.log(`Existing installation detected; upgrading in place:\n  Install dir : ${opts.installDir}\n  Data dir    : ${opts.dataDir}`);
     } else {
-      const dirAns = await askQuestion(rl, `محل نصب برنامه [${opts.installDir}]: `);
+      const dirAns = await askQuestion(rl, `Application install folder [${opts.installDir}]: `);
       if (dirAns) opts.installDir = canonicalPath(dirAns);
-      const dataAns = await askQuestion(rl, `پوشه داده‌های دفتر [${opts.dataDir}]: `);
+      const dataAns = await askQuestion(rl, `Office data folder (kept separate) [${opts.dataDir}]: `);
       if (dataAns) opts.dataDir = canonicalPath(dataAns);
       validateLayout(opts.installDir, opts.dataDir);
     }
 
-    const portAns = await askQuestion(rl, `پورت سرور (۱۰۲۴ تا ۶۵۵۳۵) [${opts.port}]: `);
+    const portAns = await askQuestion(rl, `Server port (1024-65535) [${opts.port}]: `);
     if (portAns) {
       const parsedPort = Number(portAns);
       if (!Number.isInteger(parsedPort) || parsedPort < 1024 || parsedPort > 65535) {
-        throw new Error("پورت باید عددی بین ۱۰۲۴ و ۶۵۵۳۵ باشد.");
+        throw new Error("Server port must be an integer between 1024 and 65535.");
       }
       opts.port = parsedPort;
       opts.portSpecified = true;
     }
 
     const lanDefault = opts.bind === "lan" ? "y" : "n";
-    const lanAns = (await askQuestion(rl, `دسترسی مستقیم از شبکه محلی / LAN یا آی‌پی سرور فعال شود؟ [${lanDefault === "y" ? "Y/n" : "y/N"}]: `)).toLowerCase();
+    const lanAns = (await askQuestion(rl, `Allow LAN / direct server IP access (bind 0.0.0.0)? [${lanDefault === "y" ? "Y/n" : "y/N"}]: `)).toLowerCase();
     if (lanAns === "y" || lanAns === "yes") opts.bind = "lan";
     else if (lanAns === "n" || lanAns === "no") opts.bind = "loopback";
 
     const origDefault = opts.publicOrigins.join(",");
-    const origAns = await askQuestion(rl, `دامنه یا آدرس Reverse Proxy (اختیاری، مثلاً https://office.example.com؛ برای حالت محلی Enter بزنید)${origDefault ? ` [${origDefault}]` : ""}: `);
+    const origAns = await askQuestion(rl, `Public domain / Reverse Proxy origin (optional, e.g. https://office.example.com; Enter to skip)${origDefault ? ` [${origDefault}]` : ""}: `);
     if (origAns) {
       opts.publicOrigins = normalizePublicOrigins(origAns);
       if (opts.publicOrigins.some(o => o.startsWith("https://"))) {
-        const tp = (await askQuestion(rl, "آیا درخواست‌ها از Nginx/Caddy روی همین سرور با HTTPS می‌آیند؟ (TRUST_PROXY) [Y/n]: ")).toLowerCase();
+        const tp = (await askQuestion(rl, "Trust forwarded HTTPS headers from local Nginx/Caddy proxy? (TRUST_PROXY) [Y/n]: ")).toLowerCase();
         opts.trustProxy = tp !== "n" && tp !== "no";
       }
     }
@@ -676,11 +676,11 @@ async function performInstall(argv) {
 
   if (!opts.silent) {
     if (!process.stdin.isTTY) {
-      throw new Error("نصب تعاملی به ترمینال (TTY) نیاز دارد. برای نصب خودکار از --silent همراه با پرچم‌های تنظیمات استفاده کنید.");
+      throw new Error("Interactive installation requires a TTY terminal. Pass --silent with explicit flags for automated runs.");
     }
     await interactiveWizard(opts, !!opts.existingInstall);
   } else if (!opts.diagnostics && !opts.existingInstall && !opts.acceptSetupToken) {
-    throw new Error("در اولین نصب، برای نمایش و ثبت کد راه‌اندازی یک‌بارمصرف مدیر، بدون --silent اجرا کنید (یا برای محیط خودکار از --accept-setup-token استفاده نمایید).");
+    throw new Error("First-time installation must run interactively to copy and confirm the one-time setup token (or pass --accept-setup-token for automation).");
   }
 
   const useSystemd = !opts.diagnostics && !opts.noService && isRootUser() && systemdBooted();
@@ -962,40 +962,44 @@ async function postInstallInteractiveSummary(opts, plainToken, tokenExpiresAt, s
   const healthy = await waitForHealth(opts.port, 12000);
   console.log("");
   console.log("-----------------------------------------------------------------");
-  console.log(`نصب با موفقیت انجام شد!  (${healthy ? "سرور فعال و آماده است" : "سرویس ثبت شد"})`);
-  console.log(`  محل نصب: ${opts.installDir}`);
-  console.log(`  پوشه داده: ${opts.dataDir}`);
-  console.log(`  آدرس محلی: http://127.0.0.1:${opts.port}`);
+  console.log(`Installation completed! (${healthy ? "Server is active and healthy" : "Service registered"})`);
+  console.log(`  Install directory : ${opts.installDir}`);
+  console.log(`  Data directory    : ${opts.dataDir}`);
+  console.log(`  Local URL         : http://127.0.0.1:${opts.port}`);
   if (opts.bind === "lan") {
-    for (const url of lanUrlsForPort(opts.port)) console.log(`  آدرس شبکه/سرور: ${url}`);
+    for (const url of lanUrlsForPort(opts.port)) console.log(`  LAN / Server URL  : ${url}`);
   }
-  for (const origin of opts.publicOrigins) console.log(`  آدرس عمومی: ${origin}`);
-  console.log(`  مدیریت ترمینال: ${useSystemd ? "sudo systemctl status archoffice  |  archoffice status" : `${path.join(opts.installDir, "bin", "archoffice")} status`}`);
+  for (const origin of opts.publicOrigins) console.log(`  Public Origin     : ${origin}`);
+  console.log(`  Manage service    : ${useSystemd ? "sudo systemctl status archoffice | archoffice status" : `${path.join(opts.installDir, "bin", "archoffice")} status`}`);
   console.log("-----------------------------------------------------------------");
 
   if (plainToken) {
     console.log("");
-    console.log("================= کد یک‌بارمصرف راه‌اندازی مدیر =================");
-    console.log(`  TOKEN: ${plainToken}`);
-    console.log(`  انقضا (۳۰ دقیقه): ${tokenExpiresAt.toLocaleString()}`);
-    console.log("  نکته: این کد فقط یک‌بار نمایش داده می‌شود و متن آن ذخیره نمی‌شود.");
+    console.log("=================== One-Time Owner Setup Token ==================");
+    console.log(`  TOKEN   : ${plainToken}`);
+    console.log(`  Expires : ${tokenExpiresAt.toISOString()} (valid for 30 minutes)`);
+    console.log("  Note    : Shown once only; plaintext is never stored on disk.");
     console.log("=================================================================");
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     let wantBootstrap = false;
     let officeName = "", ownerName = "", login = "";
     try {
       while (true) {
-        const confirm = (await askQuestion(rl, "آیا کد را یادداشت/کپی کردید؟ [y/N]: ")).toLowerCase();
+        const confirm = (await askQuestion(rl, "Have you copied and saved the setup token above? [y/N]: ")).toLowerCase();
         if (confirm === "y" || confirm === "yes") break;
       }
       if (healthy) {
-        const nowAns = (await askQuestion(rl, "آیا می‌خواهید ساخت دفتر و حساب مدیر را همین الان از همین ترمینال انجام دهید (یا بعداً در مرورگر)؟ [y/N]: ")).toLowerCase();
+        const nowAns = (await askQuestion(rl, "Complete initial office & owner setup in terminal now? (Recommended for headless servers) [y/N]: ")).toLowerCase();
         if (nowAns === "y" || nowAns === "yes") {
           wantBootstrap = true;
-          officeName = await askQuestion(rl, "نام دفتر معماری: ");
-          ownerName = await askQuestion(rl, "نام و نام خانوادگی مدیر: ");
+          while (!officeName || officeName.length > 160) {
+            officeName = await askQuestion(rl, "Office / Studio name: ");
+          }
+          while (!ownerName || ownerName.length > 160) {
+            ownerName = await askQuestion(rl, "Owner full name: ");
+          }
           while (!LOGIN_PATTERN.test(login)) {
-            login = await askQuestion(rl, "نام کاربری مدیر (۳ تا ۱۰۰ کاراکتر لاتین بدون فاصله): ");
+            login = await askQuestion(rl, "Owner username (3-100 ASCII chars [a-zA-Z0-9._-]): ");
           }
         } else {
           printBrowserHint(opts.port);
@@ -1007,9 +1011,9 @@ async function postInstallInteractiveSummary(opts, plainToken, tokenExpiresAt, s
     if (wantBootstrap) {
       let password = "";
       while (!/^[\x21-\x7e]{10,256}$/.test(password)) {
-        password = await askSecret("رمز عبور مدیر (۱۰ تا ۲۵۶ کاراکتر انگلیسی بدون فاصله): ");
+        password = await askSecret("Owner password (10-256 non-space ASCII chars): ");
         if (!/^[\x21-\x7e]{10,256}$/.test(password)) {
-          console.log("رمز عبور باید ۱۰ تا ۲۵۶ کاراکتر ASCII بدون فاصله باشد.");
+          console.log("Password must be 10 to 256 non-space ASCII characters.");
         }
       }
       const res = await localHttpRequest(opts.port, "POST", "/api/setup", {
@@ -1020,24 +1024,24 @@ async function postInstallInteractiveSummary(opts, plainToken, tokenExpiresAt, s
         password
       });
       if (res.status === 201) {
-        console.log("دفتر و حساب مدیر با موفقیت ساخته شدند!");
+        console.log("Office and owner account created successfully!");
       } else {
-        console.error(`خطا در راه‌اندازی: ${res.body?.error || res.status} — همچنان می‌توانید با کد بالا از مرورگر راه‌اندازی را کامل کنید.`);
+        console.error(`Setup error (${res.body?.error || res.status}) -- you can still complete setup in a browser using the token above.`);
       }
     }
-  } else if (setupStatus.existingActiveToken || setupStatus.hasActiveToken) {
-    console.log(`کد راه‌اندازی قبلی تا ${tokenExpiresAt.toLocaleString()} معتبر است.`);
+  } else if (setupStatus.hasActiveToken) {
+    const minsLeft = Math.max(1, Math.ceil((tokenExpiresAt.getTime() - Date.now()) / 60000));
+    console.log(`Existing unused setup token remains valid for ~${minsLeft} minute(s) (until ${tokenExpiresAt.toISOString()}).`);
     printBrowserHint(opts.port);
   } else if (setupStatus.ownerExists) {
-    console.log("حساب مدیر از قبل وجود دارد و تمام داده‌های دفتر دست‌نخورده باقی ماندند.");
+    console.log("Owner account already exists; all existing office data has been preserved.");
   }
 }
 
 function printBrowserHint(port) {
-  console.log(`برای راه‌اندازی از مرورگر روی سرور: http://127.0.0.1:${port}`);
-  if (process.env.SSH_CONNECTION) {
-    console.log(`یا از سیستم خودتان با تونل امن SSH وصل شوید: ssh -N -L ${port}:127.0.0.1:${port} <user>@<server-ip>`);
-  }
+  console.log("To complete initial setup in a browser (initial setup is restricted to loopback):");
+  console.log(`  - Locally on this server : http://127.0.0.1:${port}`);
+  console.log(`  - Remote via SSH tunnel  : ssh -N -L ${port}:127.0.0.1:${port} <user>@<server-ip>`);
 }
 
 function envForRuntime(installDir, dataDir, settings) {
@@ -1180,7 +1184,7 @@ async function performUninstall(installDir, extraArgs) {
   if (!silent && process.stdin.isTTY) {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     try {
-      const ans = (await askQuestion(rl, `برنامه از ${installDir} حذف می‌شود و تمام داده‌های دفتر در ${state.dataDir} محفوظ می‌مانند. ادامه؟ [y/N]: `)).toLowerCase();
+      const ans = (await askQuestion(rl, `Remove ${PRODUCT_NAME} from ${installDir}? All office data in ${state.dataDir} will be preserved. Continue? [y/N]: `)).toLowerCase();
       if (ans !== "y" && ans !== "yes") return;
     } finally {
       rl.close();
@@ -1248,7 +1252,7 @@ async function performUninstall(installDir, extraArgs) {
 
   const payload = { ok: true, action: "uninstalled", dataPreserved: true, dataDir: state.dataDir, changedFilesRetained: changedRetained, unknownFilesRetained: unknownRetained };
   if (silent) console.log(JSON.stringify(payload));
-  else console.log(`برنامه با موفقیت حذف شد. داده‌های دفتر در ${state.dataDir} دست‌نخورده باقی ماندند.`);
+  else console.log(`Application removed successfully. Office data preserved in: ${state.dataDir}`);
 }
 
 async function handleCtl(argv) {

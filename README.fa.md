@@ -30,8 +30,8 @@
 | پلتفرم | بسته نصبی | حجم | هش بررسی صحت (`SHA-256`) | لینک مستقیم |
 |---|---|---|---|---|
 | **ویندوز ۶۴ بیتی** | نصب‌کننده گرافیکی تک‌فایلی (`.exe`) | `35.9 MB` (`37,638,656 B`) | `d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8` | [دانلود `.exe`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-updated-x64.exe) |
-| **سرور لینوکس ۶۴ بیتی** | نصب‌کننده ترمینالی خوداستخراج (`.run`) | `45.1 MB` (`47,253,776 B`) | `f6983561cc6017557becddd557ca6bf8a0853d2509e08fe37a5b046c89bd3768` | [دانلود `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
-| **آرشیو لینوکس ۶۴ بیتی** | آرشیو استاندارد قابل بررسی (`.tar.gz`) | `45.1 MB` (`47,252,879 B`) | `504909e718355c26f59922ef319b45b723aa4dba73514d86ee30ff82472f464a` | [دانلود `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
+| **سرور لینوکس ۶۴ بیتی** | نصب‌کننده ترمینالی خوداستخراج (`.run`) | `45.1 MB` (`47,253,421 B`) | `c089053346e04e7f7144db73d36057a19309c6a8917853c81369944fa8f5a363` | [دانلود `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
+| **آرشیو لینوکس ۶۴ بیتی** | آرشیو استاندارد قابل بررسی (`.tar.gz`) | `45.1 MB` (`47,252,524 B`) | `4354fb03adb9d4f67014a9ca86737e2bf1f96e4df42965756f9e55b5ca357330` | [دانلود `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
 | **چک‌سام فایل‌ها** | امضای هش کل فایل‌ها | `341 B` | — | [SHA256SUMS.txt](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/SHA256SUMS.txt) |
 
 ### نصب سریع روی سرور لینوکس (ترمینال)
@@ -42,8 +42,8 @@ chmod +x Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 sudo ./Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 ```
 
-- انتخاب مسیر برنامه (`/opt/archoffice`) جدا از پوشه داده‌های دفتر (`/var/lib/archoffice`)، پورت (`1024–65535`)، حالت `loopback`/`lan` و تنظیم اختیاری دامنه Reverse Proxy.
-- تولید کد یک‌بارمصرف ۶۴ کاراکتری مدیر (با اعتبار ۳۰ دقیقه) و امکان ساخت مدیر همین داخل ترمینال یا از طریق مرورگر/تونل SSH.
+- تمام پیام‌های ویزارد ترمینالی به **انگلیسی استاندارد** هستند تا در هر محیط SSH بدون مشکل نمایش داده شوند (انتخاب مسیر `/opt/archoffice` جدا از `/var/lib/archoffice`، پورت، `loopback`/`lan` و Reverse Proxy).
+- پس از نمایش **Setup Token** ۶۴ کاراکتری (معتبر ۳۰ دقیقه)، می‌توانید با پاسخ `y` در سؤال `Complete initial office & owner setup in terminal now?` ساخت دفتر و حساب مدیر را **همین داخل ترمینال** انجام دهید (صفحه راه‌اندازی مرورگر برای امنیت فقط روی `loopback` / تونل SSH باز است).
 - نصب خودکار سرویس `systemd` (`archoffice.service`) با کاربر محدود `archoffice` و دستور مدیریتی `archoffice status|start|stop|restart|logs|url|uninstall` با حفظ داده‌ها در ارتقا و حذف.
 
 ### نصب روی ویندوز

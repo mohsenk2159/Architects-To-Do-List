@@ -30,8 +30,8 @@ Both Windows and Linux packages bundle a verified **Node.js `v24.20.0` runtime**
 | Platform | Package | Size | SHA-256 Digest | Download |
 |---|---|---|---|---|
 | **Windows x64** | Self-contained GUI Installer (`Setup.exe`) | `35.9 MB` (`37,638,656 B`) | `d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8` | [Download `.exe`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-updated-x64.exe) |
-| **Linux x64 Server** | Self-extracting Terminal Installer (`.run`) | `45.1 MB` (`47,253,776 B`) | `f6983561cc6017557becddd557ca6bf8a0853d2509e08fe37a5b046c89bd3768` | [Download `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
-| **Linux x64 Archive** | Standard Extractable Archive (`.tar.gz`) | `45.1 MB` (`47,252,879 B`) | `504909e718355c26f59922ef319b45b723aa4dba73514d86ee30ff82472f464a` | [Download `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
+| **Linux x64 Server** | Self-extracting Terminal Installer (`.run`) | `45.1 MB` (`47,253,421 B`) | `c089053346e04e7f7144db73d36057a19309c6a8917853c81369944fa8f5a363` | [Download `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
+| **Linux x64 Archive** | Standard Extractable Archive (`.tar.gz`) | `45.1 MB` (`47,252,524 B`) | `4354fb03adb9d4f67014a9ca86737e2bf1f96e4df42965756f9e55b5ca357330` | [Download `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
 | **Checksums** | Verified Release Digests | `341 B` | — | [SHA256SUMS.txt](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/SHA256SUMS.txt) |
 
 ### Linux Server (One-Step Terminal Wizard)
@@ -42,8 +42,8 @@ chmod +x Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 sudo ./Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 ```
 
-- Chooses separated installation (`/opt/archoffice`) and office data (`/var/lib/archoffice`) paths, port (`1024–65535`), `loopback`/`lan` binding, and optional Reverse Proxy origins.
-- Issues the one-time **64-character Setup Token** (30-minute TTL) and optionally initializes the owner account directly inside the terminal.
+- Pure English interactive CLI wizard (works cleanly over any SSH/TTY console), configuring separated install (`/opt/archoffice`) and office data (`/var/lib/archoffice`) paths, port (`1024–65535`), `loopback`/`lan` binding, and optional Reverse Proxy origins.
+- Issues the one-time **64-character Setup Token** (30-minute TTL) and lets you initialize the office & owner account **directly inside the terminal** (recommended for headless SSH servers; browser setup stays loopback-locked for security, or reachable via `ssh -N -L`).
 - Registers an unprivileged `archoffice` user and `systemd` service (`archoffice.service`) alongside the `archoffice` management CLI (`status`, `start`, `stop`, `restart`, `logs`, `url`, `uninstall`).
 
 ### Windows Desktop
