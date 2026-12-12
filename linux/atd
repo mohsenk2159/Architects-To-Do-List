@@ -1,0 +1,17 @@
+#!/usr/bin/env sh
+set -eu
+
+SCRIPT="$0"
+while [ -L "$SCRIPT" ]; do
+  TARGET="$(readlink "$SCRIPT")"
+  case "$TARGET" in
+    /*) SCRIPT="$TARGET" ;;
+    *) SCRIPT="$(dirname -- "$SCRIPT")/$TARGET" ;;
+  esac
+done
+
+BIN_DIR="$(CDPATH= cd -- "$(dirname -- "$SCRIPT")" && pwd)"
+if [ "$#" -eq 0 ]; then
+  exec "$BIN_DIR/archoffice" menu
+fi
+exec "$BIN_DIR/archoffice" "$@"

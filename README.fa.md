@@ -30,8 +30,8 @@
 | پلتفرم | بسته نصبی | حجم | هش بررسی صحت (`SHA-256`) | لینک مستقیم |
 |---|---|---|---|---|
 | **ویندوز ۶۴ بیتی** | نصب‌کننده گرافیکی تک‌فایلی (`.exe`) | `35.9 MB` (`37,638,656 B`) | `d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8` | [دانلود `.exe`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-updated-x64.exe) |
-| **سرور لینوکس ۶۴ بیتی** | نصب‌کننده ترمینالی خوداستخراج (`.run`) | `45.1 MB` (`47,253,421 B`) | `c089053346e04e7f7144db73d36057a19309c6a8917853c81369944fa8f5a363` | [دانلود `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
-| **آرشیو لینوکس ۶۴ بیتی** | آرشیو استاندارد قابل بررسی (`.tar.gz`) | `45.1 MB` (`47,252,524 B`) | `4354fb03adb9d4f67014a9ca86737e2bf1f96e4df42965756f9e55b5ca357330` | [دانلود `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
+| **سرور لینوکس ۶۴ بیتی** | نصب‌کننده ترمینالی خوداستخراج (`.run`) | `45.1 MB` (`47,267,299 B`) | `74ec8e93c93c0a534d5a30c1238121edcd45c4f1f417275f3b67808535bbf607` | [دانلود `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
+| **آرشیو لینوکس ۶۴ بیتی** | آرشیو استاندارد قابل بررسی (`.tar.gz`) | `45.1 MB` (`47,266,402 B`) | `4a6f7a1db49e3df659fe3e00510f2a3df345eda91a5881aaeaea39604292980a` | [دانلود `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
 | **چک‌سام فایل‌ها** | امضای هش کل فایل‌ها | `341 B` | — | [SHA256SUMS.txt](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/SHA256SUMS.txt) |
 
 ### نصب سریع روی سرور لینوکس (ترمینال)
@@ -44,7 +44,7 @@ sudo ./Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 
 - تمام پیام‌های ویزارد ترمینالی به **انگلیسی استاندارد** هستند تا در هر محیط SSH بدون مشکل نمایش داده شوند (انتخاب مسیر `/opt/archoffice` جدا از `/var/lib/archoffice`، پورت، `loopback`/`lan` و Reverse Proxy).
 - پس از نمایش **Setup Token** ۶۴ کاراکتری (معتبر ۳۰ دقیقه)، می‌توانید با پاسخ `y` در سؤال `Complete initial office & owner setup in terminal now?` ساخت دفتر و حساب مدیر را **همین داخل ترمینال** انجام دهید (صفحه راه‌اندازی مرورگر برای امنیت فقط روی `loopback` / تونل SSH باز است).
-- نصب خودکار سرویس `systemd` (`archoffice.service`) با کاربر محدود `archoffice` و دستور مدیریتی `archoffice status|start|stop|restart|logs|url|uninstall` با حفظ داده‌ها در ارتقا و حذف.
+- نصب خودکار سرویس `systemd` (`archoffice.service`) با کاربر محدود `archoffice` و کنسول اختصاصی مدیریت سرور **`atd`** (`sudo atd` منوی تعاملی ترمینال را برای توقف/شروع سرویس، تغییر پورت، ریست نام کاربری/رمز مدیر، تهیه بکاپ فوری، حذف برنامه و پاک‌سازی کامل باز می‌کند).
 
 ### نصب روی ویندوز
 
@@ -85,16 +85,20 @@ flowchart LR
 ---
 
 <details>
-<summary><strong>مدیریت سرویس لینوکس (<code>archoffice</code>) و تنظیمات Nginx (HTTPS)</strong></summary>
+<summary><strong>کنسول مدیریت ترمینال (<code>atd</code>) و تنظیمات Nginx (HTTPS)</strong></summary>
 
-### دستورات پرکاربرد روی سرور لینوکس
+### منوی تعاملی `atd` و دستورات سریع سرور لینوکس
 
 ```bash
-sudo archoffice status     # بررسی وضعیت سرویس و نسخه فعال
-sudo archoffice restart    # راه‌اندازی مجدد پس از تغییر /etc/archoffice/env
-sudo archoffice logs       # مشاهده ۱۰۰ خط آخر لاگ systemd
-archoffice url             # نمایش نشانی‌های محلی، شبکه و عمومی
-sudo archoffice uninstall  # حذف برنامه و سرویس با حفظ کامل office.db و فایل‌ها
+sudo atd                           # باز کردن پنل مدیریتی تعاملی سرور
+sudo atd status                    # بررسی وضعیت سرویس و ذخیره داده‌ها
+sudo atd stop | start | restart    # توقف، شروع یا راه‌اندازی مجدد سرویس
+sudo atd set-port 8080 --bind lan  # تغییر پورت و حالت دسترسی شبکه
+sudo atd reset-admin               # تغییر نام کاربری و رمز عبور مدیر دفتر
+sudo atd backup                    # تهیه بکاپ یکپارچه با SHA256
+sudo atd logs                      # مشاهده آخرین گزارش‌های systemd
+sudo atd uninstall                 # حذف برنامه (با حفظ داده‌ها و بکاپ‌ها)
+sudo atd purge                     # پاک‌سازی کامل برنامه + کل دیتابیس
 ```
 
 ### نمونه اتصال امن پشت Nginx (SSL/TLS)

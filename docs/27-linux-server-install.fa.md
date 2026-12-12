@@ -56,21 +56,40 @@ sudo ./install.sh
 
 ---
 
-## ۴. مدیریت سرویس پس‌زمینه و دستورات CLI
+## ۴. پنل مدیریتی ترمینال (`atd`) و مدیریت سرویس
 
-در نصب سیستمی (`sudo` روی توزیع‌های دارای `systemd`)، سرویس `archoffice.service` با کاربر محدود `archoffice` و تنظیمات زیر ساخته و فعال می‌شود:
-
-- **تنظیمات محیطی سرویس:** `/etc/archoffice/env`
-- **فایل واحد systemd:** `/etc/systemd/system/archoffice.service`
-- **دستور سراسری مدیریت (`archoffice`):**
+پس از نصب روی سرور لینوکس، دستور اختصاصی **`atd`** به‌عنوان کنسول مدیریتی سرور در ترمینال فعال می‌شود (`sudo atd` برای نصب سیستمی، یا `atd` در نصب کاربری):
 
 ```bash
-sudo archoffice status     # وضعیت سرویس
-sudo archoffice start      # شروع سرویس
-sudo archoffice stop       # توقف سرویس
-sudo archoffice restart    # راه‌اندازی مجدد (پس از ویرایش /etc/archoffice/env)
-sudo archoffice logs       # مشاهده ۱۰۰ خط آخر گزارش‌ها (journalctl)
-archoffice url             # نمایش نشانی‌های محلی، شبکه و عمومی
+sudo atd
+```
+
+اجرای `sudo atd` منوی تعاملی تمام‌انگلیسی زیر را باز می‌کند:
+
+- **داشبورد زنده وضعیت در بالای منو:** وضعیت سرویس (`ACTIVE` / `STOPPED`)، نسخه، پورت و حالت شبکه (`loopback`/`lan`)، مسیرها، حجم `office.db`، تعداد فایل‌ها/بکاپ‌ها، فضای آزاد دیسک و وضعیت حساب مدیر (`Owner`).
+- **`[1]` Start / Stop / Restart service:** شروع، توقف یا راه‌اندازی مجدد سرویس همراه با بررسی سلامت `/api/health`.
+- **`[2]` Reconfigure port, LAN access & reverse proxy:** تغییر پورت سرور (`1024–65535`) با بررسی آزادبودن پورت، تغییر اتصال `loopback`/`lan` و تنظیم دامنه یا Proxy بدون پاک‌شدن داده‌ها.
+- **`[3]` Reset Owner (admin) username & password:** توقف ایمن سرویس، تغییر نام کاربری و رمز عبور مدیر دفتر در پایگاه داده `office.db` و بازراه‌اندازی مجدد (همراه با ابطال نشست‌های قبلی).
+- **`[4]` Initial office setup / reissue 30-min Setup Token:** تکمیل راه‌اندازی اولیه در ترمینال یا صدور کد یک‌بارمصرف جدید ۳۰ دقیقه‌ای پیش از ثبت مدیر.
+- **`[5]` View reachable URLs, SSH tunnel & recent logs:** نمایش نشانی‌های محلی/شبکه، دستور تونل SSH و ۴۰ خط آخر لاگ‌های سرویس.
+- **`[6]` Create backup snapshot & view storage info:** تهیه فایل پشتیبان یکپارچه (`tar.gz` به همراه `.sha256`) درون `backups/` در حالت همگام با SQLite WAL.
+- **`[7]` Firewall (UFW) & Nginx HTTPS config snippets:** نمایش دستور آماده فایروال و نمونه پیکربندی Nginx متناسب با پورت و دامنه فعلی.
+- **`[8]` Uninstall application ONLY:** حذف فایل‌های برنامه و سرویس با **حفظ کامل پوشه داده‌ها (`/var/lib/archoffice`)**.
+- **`[9]` COMPLETE PURGE:** پاک‌سازی کامل و دائمی برنامه، سرویس `systemd`، کاربر سیستم و کل پوشه داده‌ها/پشتیبان‌ها پس از تایپ عبارت تأیید `DELETE ALL DATA`.
+
+### دستورات مستقیم خط فرمان (`atd` / `archoffice`)
+
+```bash
+sudo atd                           # باز کردن منوی تعاملی سرور
+sudo atd status                    # وضعیت سرویس و پورت
+sudo atd stop | start | restart    # کنترل سریع سرویس
+sudo atd set-port 8080 --bind lan  # تغییر مستقیم پورت و حالت شبکه
+sudo atd reset-admin               # ریست سریع نام کاربری و رمز مدیر
+sudo atd backup                    # تهیه بکاپ فوری با چک‌سام
+sudo atd logs                      # مشاهده لاگ‌ها (journalctl)
+atd url                            # نمایش نشانی‌های دسترسی
+sudo atd uninstall                 # حذف برنامه (با حفظ داده‌ها)
+sudo atd purge                     # حذف کامل برنامه + داده‌ها (با تأیید)
 ```
 
 ---
@@ -104,4 +123,4 @@ location / {
 ## ۶. ارتقا و حذف بدون آسیب به داده‌ها
 
 - **ارتقا:** اجرای دوباره نسخه جدید فایل `.run` (یا `sudo ./install.sh`) همان محل نصب قبلی را شناسایی کرده، سرویس را موقتاً متوقف می‌کند، فایل‌های جدید را بررسی و جایگزین کرده و تمام اطلاعات `/var/lib/archoffice` را حفظ می‌کند.
-- **حذف برنامه:** با اجرای `sudo archoffice uninstall`، سرویس `systemd` و فایل‌های تأییدشده برنامه حذف می‌شوند ولی **پوشه داده‌های دفتر (`office.db`، اسناد و پشتیبان‌ها) دست‌نخورده باقی می‌ماند**.
+- **حذف برنامه:** با اجرای `sudo atd` (گزینه `8` برای حفظ داده‌ها یا `9` برای پاک‌سازی کامل) یا `sudo atd uninstall` می‌توانید برنامه را ایمن حذف کنید؛ در حالت پیش‌فرض (`uninstall`) **پوشه داده‌های دفتر (`office.db`، اسناد و پشتیبان‌ها) دست‌نخورده باقی می‌ماند**.

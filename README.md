@@ -30,8 +30,8 @@ Both Windows and Linux packages bundle a verified **Node.js `v24.20.0` runtime**
 | Platform | Package | Size | SHA-256 Digest | Download |
 |---|---|---|---|---|
 | **Windows x64** | Self-contained GUI Installer (`Setup.exe`) | `35.9 MB` (`37,638,656 B`) | `d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8` | [Download `.exe`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-updated-x64.exe) |
-| **Linux x64 Server** | Self-extracting Terminal Installer (`.run`) | `45.1 MB` (`47,253,421 B`) | `c089053346e04e7f7144db73d36057a19309c6a8917853c81369944fa8f5a363` | [Download `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
-| **Linux x64 Archive** | Standard Extractable Archive (`.tar.gz`) | `45.1 MB` (`47,252,524 B`) | `4354fb03adb9d4f67014a9ca86737e2bf1f96e4df42965756f9e55b5ca357330` | [Download `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
+| **Linux x64 Server** | Self-extracting Terminal Installer (`.run`) | `45.1 MB` (`47,267,299 B`) | `74ec8e93c93c0a534d5a30c1238121edcd45c4f1f417275f3b67808535bbf607` | [Download `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
+| **Linux x64 Archive** | Standard Extractable Archive (`.tar.gz`) | `45.1 MB` (`47,266,402 B`) | `4a6f7a1db49e3df659fe3e00510f2a3df345eda91a5881aaeaea39604292980a` | [Download `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
 | **Checksums** | Verified Release Digests | `341 B` | — | [SHA256SUMS.txt](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/SHA256SUMS.txt) |
 
 ### Linux Server (One-Step Terminal Wizard)
@@ -44,7 +44,7 @@ sudo ./Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 
 - Pure English interactive CLI wizard (works cleanly over any SSH/TTY console), configuring separated install (`/opt/archoffice`) and office data (`/var/lib/archoffice`) paths, port (`1024–65535`), `loopback`/`lan` binding, and optional Reverse Proxy origins.
 - Issues the one-time **64-character Setup Token** (30-minute TTL) and lets you initialize the office & owner account **directly inside the terminal** (recommended for headless SSH servers; browser setup stays loopback-locked for security, or reachable via `ssh -N -L`).
-- Registers an unprivileged `archoffice` user and `systemd` service (`archoffice.service`) alongside the `archoffice` management CLI (`status`, `start`, `stop`, `restart`, `logs`, `url`, `uninstall`).
+- Registers an unprivileged `archoffice` user, `systemd` service (`archoffice.service`), and the dedicated **`atd` Server Control Console** (`sudo atd` launches an interactive menu to start/stop service, change port/bind, reset Owner credentials, create snapshot backups, uninstall, or completely purge the server).
 
 ### Windows Desktop
 
@@ -85,16 +85,22 @@ flowchart LR
 ---
 
 <details>
-<summary><strong>Linux Server Management CLI & Nginx Reverse Proxy Configuration</strong></summary>
+<summary><strong>Linux Server Console (<code>atd</code>) &amp; Nginx Reverse Proxy Configuration</strong></summary>
 
-### Everyday `archoffice` Commands
+### Interactive `atd` Console & Direct Commands
+
+Run `sudo atd` anywhere on the Linux server to open the terminal dashboard & menu, or call direct subcommands:
 
 ```bash
-sudo archoffice status     # Service & active release status
-sudo archoffice restart    # Restart after editing /etc/archoffice/env
-sudo archoffice logs       # Tail last 100 systemd journal lines
-archoffice url             # Show loopback, LAN IPv4, and public proxy URLs
-sudo archoffice uninstall  # Cleanly remove binaries & service while keeping office.db
+sudo atd                           # Open interactive server management menu
+sudo atd status                    # Service, port, and storage status
+sudo atd stop | start | restart    # Control systemd / detached runtime
+sudo atd set-port 8080 --bind lan  # Reconfigure listening port & LAN access
+sudo atd reset-admin               # Safely reset Owner username & password
+sudo atd backup                    # Create SQLite-consistent snapshot + SHA256
+sudo atd logs                      # Tail systemd journal logs
+sudo atd uninstall                 # Remove app only (preserve office.db)
+sudo atd purge                     # Complete purge of app, user & all data
 ```
 
 ### HTTPS Reverse Proxy Example (Nginx + `/etc/archoffice/env`)

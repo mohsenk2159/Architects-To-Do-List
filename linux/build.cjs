@@ -101,8 +101,11 @@ add("runtime/node", node, true);
 add("install.sh", path.join(__dirname, "install.sh"), true, true);
 add("uninstall.sh", path.join(__dirname, "uninstall.sh"), true, true);
 add("bin/archoffice", path.join(__dirname, "archoffice"), true, true);
+add("bin/atd", path.join(__dirname, "atd"), true, true);
 add("bin/uninstall", path.join(__dirname, "uninstall.sh"), true, true);
 add("bin/archoffice-installer.cjs", path.join(__dirname, "installer.cjs"), true, true);
+add("bin/atd-console.cjs", path.join(__dirname, "atd-console.cjs"), false, true);
+add("bin/tar.cjs", path.join(__dirname, "tar.cjs"), false, true);
 
 for (const name of ["server.cjs", "storage.cjs", "file-policy.cjs", "login-rate.cjs", "auth-events.cjs", "reliability.cjs", "documents.cjs", "operations.cjs", "design-review.cjs", "chat.cjs", "work-orders.cjs", "about-integrity.cjs", "about.signature.json"]) {
   add("app/" + name, path.join(source, name));

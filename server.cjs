@@ -88,7 +88,12 @@ catch (e) {
   if (alive) throw new Error("Another ArchOffice writer is using this data directory.");
   fs.unlinkSync(lockPath); lockHandle = fs.openSync(lockPath, "wx"); fs.writeFileSync(lockHandle, String(process.pid));
 }
+let chat = null;
 const storage = createStorage({ dataDir });
+function releaseLock() { try { chat?.closeEvents?.(); } catch {} try { storage?.close?.(); } catch {} try { fs.closeSync(lockHandle); fs.unlinkSync(lockPath); } catch {} }
+process.on("exit", releaseLock);
+process.on("SIGTERM", () => process.exit(0));
+process.on("SIGINT", () => process.exit(0));
 function hydrateDb(raw) {
   const current = raw || blank();
   if (current.schemaVersion !== 1 || !collections.every(c => Array.isArray(current[c])) || !Array.isArray(current.audit) || !current.office) throw new Error("Unsupported or damaged state database; restore a verified backup.");
@@ -179,11 +184,6 @@ for(const name of fs.readdirSync(fileDir))if(/^[a-f0-9-]{36}\.bin\.deleted-[a-f0
   const recoverable=db.files.some(f=>f.id===fid)||(db.reliability?.trash||[]).some(e=>(e.collection==="files"&&e.recordId===fid)||(e.removed||[]).some(r=>r.collection==="files"&&r.record?.id===fid));
   if(recoverable&&!fs.existsSync(destination))fs.renameSync(stage,destination);else fs.unlinkSync(stage);
 }
-let chat=null;
-function releaseLock() { try { chat?.closeEvents?.(); } catch {} try { storage.close(); } catch {} try { fs.closeSync(lockHandle); fs.unlinkSync(lockPath); } catch {} }
-process.on("exit", releaseLock);
-process.on("SIGTERM", () => process.exit(0));
-process.on("SIGINT", () => process.exit(0));
 async function save() {
   await storage.commit(db);
   await syncSetupStatusFile(db);

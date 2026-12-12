@@ -145,7 +145,7 @@ async function startDiagnosticsHost(expectedPort) {
       assert.equal(fs.lstatSync(target).size, item.size);
       assert.equal(sha256File(target), item.sha256);
     }
-    for (const rootRel of ["bin/archoffice", "bin/uninstall"]) {
+    for (const rootRel of ["bin/archoffice", "bin/uninstall", "bin/atd"]) {
       const rootEntry = manifest.files.find(item => item.path === rootRel);
       const target = path.join(installDir, rootRel);
       assert.ok(fs.existsSync(target), `Missing root launcher: ${rootRel}`);
@@ -153,7 +153,7 @@ async function startDiagnosticsHost(expectedPort) {
     }
     const aboutMod = require(path.join(activeRelease, "app", "about-integrity.cjs"));
     assert.equal(aboutMod.verifyAbout(path.join(activeRelease, "app")).valid, true);
-    console.log("PASS All 65 payload checksums and signed About integrity verified on Linux");
+    console.log(`PASS All ${manifest.files.length} payload checksums and signed About integrity verified on Linux`);
 
     // Seed setup token like interactive wizard does, launch bundled Linux node server, setup owner, verify DB persistence
     const setupToken = crypto.randomBytes(32).toString("hex");
@@ -247,6 +247,40 @@ async function startDiagnosticsHost(expectedPort) {
     }
     console.log("PASS Re-installation/upgrade preserves SQLite office data and owner login");
 
+    // Exercise `atd` CLI management commands: set-port, reset-admin, backup
+    const atdBin = path.join(installDir, "bin", "atd");
+    const newPort = await freePort();
+    const portRes = await runCommand(atdBin, ["set-port", String(newPort), "--bind", "lan"]);
+    assert.equal(portRes.code, 0, portRes.stdout + portRes.stderr);
+    const updatedSettings = JSON.parse(fs.readFileSync(path.join(installDir, "linux-settings.json"), "utf8"));
+    assert.equal(updatedSettings.port, newPort);
+    assert.equal(updatedSettings.bind, "lan");
+
+    const resetPassword = "NewAdminPass_" + crypto.randomBytes(12).toString("hex");
+    const resetRes = await runCommand(atdBin, ["reset-admin", "--login", "newboss", "--password", resetPassword]);
+    assert.equal(resetRes.code, 0, resetRes.stdout + resetRes.stderr);
+
+    const backupRes = await runCommand(atdBin, ["backup"]);
+    assert.equal(backupRes.code, 0, backupRes.stdout + backupRes.stderr);
+    const backupFiles = fs.readdirSync(path.join(dataDir, "backups")).filter(f => f.endsWith(".tar.gz"));
+    assert.ok(backupFiles.length >= 1, "Expected snapshot tar.gz inside dataDir/backups");
+    assert.equal(fs.existsSync(path.join(dataDir, "backups", backupFiles[0] + ".sha256")), true);
+
+    host = await startDiagnosticsHost(newPort);
+    try {
+      const oldLogin = await request(newPort, "POST", "/api/login", { login: "linuxadmin", password });
+      assert.equal(oldLogin.status, 401);
+      const newLogin = await request(newPort, "POST", "/api/login", { login: "newboss", password: resetPassword });
+      assert.equal(newLogin.status, 200);
+      const cookie = String(newLogin.headers["set-cookie"] || "").split(";")[0];
+      const dataRes = await request(newPort, "GET", "/api/data", null, { Cookie: cookie });
+      assert.equal(dataRes.status, 200);
+      assert.equal(dataRes.body.projects.length, 1);
+    } finally {
+      await host.stop();
+    }
+    console.log("PASS atd CLI set-port, reset-admin, and offline snapshot backup verified");
+
     // Uninstall preserves dataDir and user-created unknown files, while deleting verified app files
     const uninstallRes = await runCommand(path.join(installDir, "bin", "uninstall"), ["--silent"]);
     assert.equal(uninstallRes.code, 0, uninstallRes.stdout + uninstallRes.stderr);
@@ -259,6 +293,27 @@ async function startDiagnosticsHost(expectedPort) {
     assert.equal(fs.existsSync(path.join(installDir, "current.json")), false);
     assert.equal(fs.existsSync(path.join(dataDir, "office.db")), true);
     console.log("PASS Uninstaller removes owned release files while preserving unknown files and office.db");
+
+    // Complete purge test on an isolated install removes both app and data directories cleanly
+    const purgeInstall = path.join(fixtureRoot, "purge-app");
+    const purgeData = path.join(fixtureRoot, "purge-data");
+    const purgePort = await freePort();
+    const pSetup = await runCommand("sh", [
+      runInstaller, "--silent", "--diagnostics",
+      "--install-dir", purgeInstall, "--data-dir", purgeData,
+      "--port", String(purgePort), "--bind", "loopback"
+    ]);
+    assert.equal(pSetup.code, 0, pSetup.stdout + pSetup.stderr);
+    fs.writeFileSync(path.join(purgeData, "sentinel.txt"), "wipe-me\n");
+    const pRes = await runCommand(path.join(purgeInstall, "bin", "atd"), ["purge", "--yes-delete-all-data", "--silent"]);
+    assert.equal(pRes.code, 0, pRes.stdout + pRes.stderr);
+    const pJson = JSON.parse(pRes.stdout.trim());
+    assert.equal(pJson.ok, true);
+    assert.equal(pJson.action, "purged");
+    assert.equal(pJson.dataPreserved, false);
+    assert.equal(fs.existsSync(purgeInstall), false);
+    assert.equal(fs.existsSync(purgeData), false);
+    console.log("PASS atd complete purge removes both application and office data cleanly");
   } finally {
     fs.rmSync(fixtureRoot, { recursive: true, force: true });
   }

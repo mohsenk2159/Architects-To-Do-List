@@ -134,6 +134,9 @@ function createStorage({ dataDir }) {
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = FULL;
     PRAGMA busy_timeout = 0;
+  `);
+  sql.exec(`
+    BEGIN IMMEDIATE;
     CREATE TABLE IF NOT EXISTS meta (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
@@ -199,6 +202,7 @@ function createStorage({ dataDir }) {
       id TEXT UNIQUE NOT NULL,
       json TEXT NOT NULL
     );
+    COMMIT;
   `);
 
   const stmtGetMeta = sql.prepare("SELECT key, value FROM meta");
@@ -550,8 +554,8 @@ function readSnapshot(dataDir) {
   if (!fs.existsSync(dbPath)) return null;
   const sql = new DatabaseSync(dbPath, { readOnly: true });
   try {
-    const hasMeta = sql.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").get();
-    if (!hasMeta) return null;
+    const ready = sql.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('meta', 'collection_rows', 'audit_rows', 'chat_messages', 'chat_attachments', 'operations_rows', 'design_issues', 'design_indexes', 'work_orders', 'reliability_trash', 'reliability_periods', 'reliability_financial_audit')").get();
+    if (!ready || ready.count < 12) return null;
     const snap = readDbSnapshotFrom(readQueries(sql));
     return snap ? snap.db : null;
   } finally {

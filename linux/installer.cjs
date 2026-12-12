@@ -20,6 +20,7 @@ const SERVICE_NAME = "archoffice.service";
 const SYSTEM_ENV_FILE = "/etc/archoffice/env";
 const SYSTEM_UNIT_FILE = "/etc/systemd/system/archoffice.service";
 const SYSTEM_SYMLINK = "/usr/local/bin/archoffice";
+const SYSTEM_ATD_SYMLINK = "/usr/local/bin/atd";
 const LOGIN_PATTERN = /^[a-zA-Z0-9._-]{3,100}$/;
 
 function isRootUser() {
@@ -36,6 +37,30 @@ function defaultDataDir() {
 
 function defaultSymlinkPath() {
   return isRootUser() ? SYSTEM_SYMLINK : path.join(os.homedir(), ".local", "bin", "archoffice");
+}
+
+function defaultAtdSymlinkPath() {
+  return isRootUser() ? SYSTEM_ATD_SYMLINK : path.join(os.homedir(), ".local", "bin", "atd");
+}
+
+function installSymlinkSafe(linkPath, targetFile, warnOnConflict = false) {
+  if (!linkPath) return false;
+  fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+  try {
+    const stat = fs.lstatSync(linkPath);
+    if (!stat.isSymbolicLink()) {
+      if (warnOnConflict) {
+        console.warn(`Warning: ${linkPath} already exists as a non-symlink file; skipping symlink creation.`);
+        return false;
+      }
+      throw new Error(`Refusing to overwrite non-symlink file at ${linkPath}`);
+    }
+    fs.unlinkSync(linkPath);
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
+  fs.symlinkSync(targetFile, linkPath);
+  return true;
 }
 
 function systemdBooted() {
@@ -112,7 +137,7 @@ function validRelativePath(value) {
 }
 
 function isRootBootstrapPath(relative) {
-  return relative === "bin/archoffice" || relative === "bin/uninstall";
+  return relative === "bin/archoffice" || relative === "bin/uninstall" || relative === "bin/atd";
 }
 
 function isPackageEntryPath(relative) {
@@ -686,6 +711,7 @@ async function performInstall(argv) {
   const useSystemd = !opts.diagnostics && !opts.noService && isRootUser() && systemdBooted();
   const envFile = useSystemd ? SYSTEM_ENV_FILE : path.join(opts.installDir, "service.env");
   const symlinkPath = opts.diagnostics || opts.noSymlink ? "" : defaultSymlinkPath();
+  const atdSymlinkPath = opts.diagnostics || opts.noSymlink ? "" : defaultAtdSymlinkPath();
 
   const previousSettings = fs.existsSync(opts.installDir) ? readLinuxSettings(opts.installDir) : null;
   let wasRunning = false;
@@ -712,7 +738,7 @@ async function performInstall(argv) {
   const beforeSettings = readIfExists(path.join(opts.installDir, "linux-settings.json"));
   const beforeEnv = readIfExists(envFile);
   const rootBefore = new Map();
-  for (const rel of ["bin/archoffice", "bin/uninstall"]) {
+  for (const rel of ["bin/archoffice", "bin/uninstall", "bin/atd"]) {
     rootBefore.set(rel, readIfExists(path.join(opts.installDir, rel)));
   }
 
@@ -773,10 +799,18 @@ async function performInstall(argv) {
       }
     }
 
-    for (const [rel, targetRel] of [["bin/archoffice", "bin/archoffice"], ["bin/uninstall", "bin/uninstall"]]) {
+    for (const [rel, targetRel] of [["bin/archoffice", "bin/archoffice"], ["bin/uninstall", "bin/uninstall"], ["bin/atd", "bin/atd"]]) {
       const sourceFile = path.join(releaseDir, rel);
       const destFile = inside(opts.installDir, targetRel);
       atomicWrite(destFile, fs.readFileSync(sourceFile), 0o755);
+    }
+
+    const installedSymlinks = [];
+    if (installSymlinkSafe(symlinkPath, path.join(opts.installDir, "bin", "archoffice"), false)) {
+      installedSymlinks.push(symlinkPath);
+    }
+    if (installSymlinkSafe(atdSymlinkPath, path.join(opts.installDir, "bin", "atd"), true)) {
+      installedSymlinks.push(atdSymlinkPath);
     }
 
     const nextSettings = {
@@ -789,7 +823,8 @@ async function performInstall(argv) {
       useSystemd,
       serviceUser: useSystemd ? opts.serviceUser : "",
       envFile,
-      symlinkPath
+      symlinkPath,
+      symlinkPaths: installedSymlinks
     };
     const allReleases = [...new Set([...existingReleases, manifest.releaseId])];
     const installState = {
@@ -799,6 +834,7 @@ async function performInstall(argv) {
       dataDir: opts.dataDir,
       releases: allReleases,
       symlinkPath,
+      symlinkPaths: installedSymlinks,
       useSystemd,
       serviceName: useSystemd ? SERVICE_NAME : "",
       envFile,
@@ -826,12 +862,6 @@ async function performInstall(argv) {
       relativePath: "versions/" + manifest.releaseId,
       releaseId: manifest.releaseId
     }, 0o644);
-
-    if (symlinkPath) {
-      fs.mkdirSync(path.dirname(symlinkPath), { recursive: true });
-      try { fs.unlinkSync(symlinkPath); } catch {}
-      fs.symlinkSync(path.join(opts.installDir, "bin", "archoffice"), symlinkPath);
-    }
 
     const envBytes = Buffer.from(formatEnvFile(nextSettings, opts.installDir, opts.dataDir), "utf8");
     if (useSystemd) {
@@ -970,7 +1000,8 @@ async function postInstallInteractiveSummary(opts, plainToken, tokenExpiresAt, s
     for (const url of lanUrlsForPort(opts.port)) console.log(`  LAN / Server URL  : ${url}`);
   }
   for (const origin of opts.publicOrigins) console.log(`  Public Origin     : ${origin}`);
-  console.log(`  Manage service    : ${useSystemd ? "sudo systemctl status archoffice | archoffice status" : `${path.join(opts.installDir, "bin", "archoffice")} status`}`);
+  console.log(`  Server Console    : ${symlinkPath ? "sudo atd  (menu) | atd status | atd --help" : `${path.join(opts.installDir, "bin", "atd")}`}`);
+  console.log(`  Service CLI       : ${useSystemd ? "sudo systemctl status archoffice | archoffice status" : `${path.join(opts.installDir, "bin", "archoffice")} status`}`);
   console.log("-----------------------------------------------------------------");
 
   if (plainToken) {
@@ -1177,11 +1208,13 @@ function removeEmptyDirs(root) {
   if (fs.readdirSync(root).length === 0) fs.rmdirSync(root);
 }
 
-async function performUninstall(installDir, extraArgs) {
+async function performUninstall(installDir, extraArgs, options = {}) {
   const silent = extraArgs.includes("--silent");
+  const skipPrompt = options.skipPrompt === true;
+  const suppressOutput = options.suppressOutput === true;
   const state = readInstallState(installDir);
   const settings = readLinuxSettings(installDir);
-  if (!silent && process.stdin.isTTY) {
+  if (!silent && !skipPrompt && process.stdin.isTTY) {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     try {
       const ans = (await askQuestion(rl, `Remove ${PRODUCT_NAME} from ${installDir}? All office data in ${state.dataDir} will be preserved. Continue? [y/N]: `)).toLowerCase();
@@ -1237,13 +1270,20 @@ async function performUninstall(installDir, extraArgs) {
     fs.unlinkSync(SYSTEM_ENV_FILE);
     try { fs.rmdirSync(path.dirname(SYSTEM_ENV_FILE)); } catch {}
   }
-  if (state.symlinkPath) {
+  const linkCandidates = Array.isArray(state.symlinkPaths)
+    ? state.symlinkPaths
+    : state.symlinkPath
+      ? [state.symlinkPath]
+      : [];
+  for (const linkFile of linkCandidates) {
+    if (!linkFile) continue;
     try {
-      const lstat = fs.lstatSync(state.symlinkPath);
+      const lstat = fs.lstatSync(linkFile);
       if (lstat.isSymbolicLink()) {
-        const linkTarget = fs.readlinkSync(state.symlinkPath);
-        if (path.resolve(path.dirname(state.symlinkPath), linkTarget) === path.join(installDir, "bin", "archoffice")) {
-          fs.unlinkSync(state.symlinkPath);
+        const linkTarget = fs.readlinkSync(linkFile);
+        const resolved = path.resolve(path.dirname(linkFile), linkTarget);
+        if (isUnder(resolved, installDir)) {
+          fs.unlinkSync(linkFile);
         }
       }
     } catch {}
@@ -1251,8 +1291,54 @@ async function performUninstall(installDir, extraArgs) {
   removeEmptyDirs(installDir);
 
   const payload = { ok: true, action: "uninstalled", dataPreserved: true, dataDir: state.dataDir, changedFilesRetained: changedRetained, unknownFilesRetained: unknownRetained };
-  if (silent) console.log(JSON.stringify(payload));
-  else console.log(`Application removed successfully. Office data preserved in: ${state.dataDir}`);
+  if (!suppressOutput) {
+    if (silent) console.log(JSON.stringify(payload));
+    else console.log(`Application removed successfully. Office data preserved in: ${state.dataDir}`);
+  }
+}
+
+function consoleHelpers() {
+  return {
+    SERVICE_NAME,
+    SETTINGS_FORMAT,
+    SYSTEM_ENV_FILE,
+    isRootUser,
+    systemdBooted,
+    runCommand,
+    stopRunningInstance,
+    startDetachedService,
+    waitForHealth,
+    checkPortAvailable,
+    normalizePublicOrigins,
+    atomicWrite,
+    atomicJson,
+    formatEnvFile,
+    readSetupTokenState,
+    sha256Bytes,
+    localHttpRequest,
+    lanUrlsForPort,
+    ensureNoSymlinks,
+    performUninstall,
+    askQuestion,
+    askSecret
+  };
+}
+
+function printCliHelp() {
+  console.log([
+    `${PRODUCT_NAME} -- Linux Server CLI (atd / archoffice)`,
+    "",
+    "Usage:",
+    "  sudo atd                                  Open interactive Server Control Console",
+    "  sudo atd status | start | stop | restart  Manage server service",
+    "  sudo atd set-port <port> [--bind loopback|lan]  Change listening port & bind",
+    "  sudo atd reset-admin                      Reset Owner username & password",
+    "  sudo atd backup                           Create verified snapshot archive",
+    "  sudo atd logs                             Show recent server logs",
+    "  atd url                                   Print reachable URLs",
+    "  sudo atd uninstall [--silent]             Remove app (preserve office data)",
+    "  sudo atd purge [--yes-delete-all-data]    Remove app AND all office data/backups"
+  ].join("\n"));
 }
 
 async function handleCtl(argv) {
@@ -1264,11 +1350,27 @@ async function handleCtl(argv) {
   }
   const sub = rest[0] || "status";
   const extra = rest.slice(1);
+  if (sub === "help" || sub === "--help" || sub === "-h") return printCliHelp();
   if (sub === "run-foreground") return runForeground(installDir);
   if (sub === "uninstall") return performUninstall(installDir, extra);
 
   const state = readInstallState(installDir);
+  const pointer = readCurrentPointer(installDir, state.releases);
+  const releaseDir = installedReleaseDir(installDir, pointer);
   const settings = readLinuxSettings(installDir) || { port: 4174, bind: "loopback", publicOrigins: [], trustProxy: false };
+
+  if (["menu", "set-port", "reset-admin", "backup", "purge"].includes(sub)) {
+    const atdConsole = require("./atd-console.cjs");
+    const handled = await atdConsole.runCliAction({
+      installDir,
+      state,
+      settings,
+      pointer,
+      releaseDir,
+      h: consoleHelpers()
+    }, sub, extra);
+    if (handled !== false) return;
+  }
 
   if (sub === "url") {
     console.log(`http://127.0.0.1:${settings.port}`);

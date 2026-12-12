@@ -3,3 +3,4 @@
 *.service text eol=lf
 linux/*.cjs text eol=lf
 linux/archoffice text eol=lf
+linux/atd text eol=lf
