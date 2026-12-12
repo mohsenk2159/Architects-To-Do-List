@@ -25,7 +25,7 @@
 
 ## Downloads & Quick Install
 
-Both Windows and Linux packages bundle an verified **Node.js `v24.20.0` runtime** — target machines and Linux servers need no pre-installed Node.js or `npm`.
+Both Windows and Linux packages bundle a verified **Node.js `v24.20.0` runtime** — target machines and Linux servers need no pre-installed Node.js or `npm`.
 
 | Platform | Package | Size | SHA-256 Digest | Download |
 |---|---|---|---|---|

@@ -85,7 +85,7 @@ flowchart LR
 ---
 
 <details>
-<summary><strong>مدیریت سرویس لینوکس (`archoffice`) و تنظیمات Nginx (HTTPS)</strong></summary>
+<summary><strong>مدیریت سرویس لینوکس (<code>archoffice</code>) و تنظیمات Nginx (HTTPS)</strong></summary>
 
 ### دستورات پرکاربرد روی سرور لینوکس
 
