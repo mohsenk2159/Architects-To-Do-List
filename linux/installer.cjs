@@ -934,7 +934,7 @@ async function performInstall(argv) {
     return;
   }
 
-  await postInstallInteractiveSummary(opts, plainToken, tokenExpiresAt, setupStatus, useSystemd);
+  await postInstallInteractiveSummary(opts, plainToken, tokenExpiresAt, setupStatus, useSystemd, !opts.noSymlink && fs.existsSync(atdSymlinkPath));
 }
 
 async function waitForHealth(port, timeoutMs = 15000) {
@@ -988,7 +988,7 @@ function lanUrlsForPort(port) {
   return [...new Set(urls)];
 }
 
-async function postInstallInteractiveSummary(opts, plainToken, tokenExpiresAt, setupStatus, useSystemd) {
+async function postInstallInteractiveSummary(opts, plainToken, tokenExpiresAt, setupStatus, useSystemd, hasAtdSymlink = false) {
   const healthy = await waitForHealth(opts.port, 12000);
   console.log("");
   console.log("-----------------------------------------------------------------");
@@ -1000,7 +1000,7 @@ async function postInstallInteractiveSummary(opts, plainToken, tokenExpiresAt, s
     for (const url of lanUrlsForPort(opts.port)) console.log(`  LAN / Server URL  : ${url}`);
   }
   for (const origin of opts.publicOrigins) console.log(`  Public Origin     : ${origin}`);
-  console.log(`  Server Console    : ${symlinkPath ? "sudo atd  (menu) | atd status | atd --help" : `${path.join(opts.installDir, "bin", "atd")}`}`);
+  console.log(`  Server Console    : ${hasAtdSymlink ? (isRootUser() ? "sudo atd  (menu) | atd status | atd --help" : "atd  (menu) | atd status | atd --help") : path.join(opts.installDir, "bin", "atd")}`);
   console.log(`  Service CLI       : ${useSystemd ? "sudo systemctl status archoffice | archoffice status" : `${path.join(opts.installDir, "bin", "archoffice")} status`}`);
   console.log("-----------------------------------------------------------------");
 

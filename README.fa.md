@@ -30,8 +30,8 @@
 | پلتفرم | بسته نصبی | حجم | هش بررسی صحت (`SHA-256`) | لینک مستقیم |
 |---|---|---|---|---|
 | **ویندوز ۶۴ بیتی** | نصب‌کننده گرافیکی تک‌فایلی (`.exe`) | `35.9 MB` (`37,638,656 B`) | `d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8` | [دانلود `.exe`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-updated-x64.exe) |
-| **سرور لینوکس ۶۴ بیتی** | نصب‌کننده ترمینالی خوداستخراج (`.run`) | `45.1 MB` (`47,267,299 B`) | `74ec8e93c93c0a534d5a30c1238121edcd45c4f1f417275f3b67808535bbf607` | [دانلود `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
-| **آرشیو لینوکس ۶۴ بیتی** | آرشیو استاندارد قابل بررسی (`.tar.gz`) | `45.1 MB` (`47,266,402 B`) | `4a6f7a1db49e3df659fe3e00510f2a3df345eda91a5881aaeaea39604292980a` | [دانلود `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
+| **سرور لینوکس ۶۴ بیتی** | نصب‌کننده ترمینالی خوداستخراج (`.run`) | `45.1 MB` (`47,267,375 B`) | `8320555cab8a7fa3605c191c9effbe5cf1dfffc951e7fb5f87ba4e1d26a1f8be` | [دانلود `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
+| **آرشیو لینوکس ۶۴ بیتی** | آرشیو استاندارد قابل بررسی (`.tar.gz`) | `45.1 MB` (`47,266,478 B`) | `762473e91fbb2ece037aa474e61f0cdaf13dfa58e86c184dc1a4282026b8cc9e` | [دانلود `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
 | **چک‌سام فایل‌ها** | امضای هش کل فایل‌ها | `341 B` | — | [SHA256SUMS.txt](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/SHA256SUMS.txt) |
 
 ### نصب سریع روی سرور لینوکس (ترمینال)
