@@ -103,6 +103,30 @@ function fakeUpload(bytes, filename = "پیوست.txt") {
       const kindTampered = structuredClone(db.chat); kindTampered.attachments[0].kind = "EXECUTABLE";
       assert.throws(() => chat.validState({ chat: kindTampered }), /فایل|پشتیبان/);
     });
+    await check("Owner purge requires owner role, rolls back safely, and validates state after purge", () => {
+      const targetMsg = { id: uuid(), senderId: member.id, recipientId: owner.id, text: "نگهدارنده فایل مدیر", style: { fontFamily: "vazir", fontSize: 16, color: "#123456" }, attachmentIds: [], createdAt: nowIso(), readAt: null, clientId: null };
+      function nowIso() { return new Date().toISOString(); }
+      db.chat.messages.push(targetMsg);
+      const activeRow = freshAttachment(new Date().toISOString(), targetMsg.id);
+      targetMsg.attachmentIds.push(activeRow.id);
+      assert.throws(() => chat.adminAttachments(member), error => error.status === 403);
+      assert.throws(() => chat.adminDeleteAttachment(member, activeRow.id), error => error.status === 403);
+      const inv = chat.adminAttachments(owner, { status: "stored" });
+      assert.equal(inv.attachments.some(item => item.id === activeRow.id && item.onDisk && item.status === "ACTIVE"), true);
+      const before = structuredClone(db.chat);
+      const blob = path.join(storagePath, activeRow.id + ".chatblob");
+      const res = chat.adminDeleteAttachment(owner, activeRow.id);
+      assert.equal(res.removed, 1);
+      assert.equal(activeRow.deleteReason, "ADMIN_PURGE");
+      rollback();
+      db.chat = before;
+      assert.equal(fs.existsSync(blob), true);
+      const committed = chat.adminPurgeAttachments(owner, { mode: "selected", ids: [before.attachments.at(-1).id] });
+      assert.equal(committed.removed, 1);
+      commit();
+      assert.equal(fs.existsSync(blob), false);
+      assert.doesNotThrow(() => chat.validState({ chat: structuredClone(db.chat) }));
+    });
     report.passed = true;
   } catch (error) {
     report.passed = false; report.failure = { message: error.message, stack: error.stack }; console.error(error.stack); process.exitCode = 1;

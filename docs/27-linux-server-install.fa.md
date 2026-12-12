@@ -74,8 +74,8 @@ sudo atd
 - **`[5]` View reachable URLs, SSH tunnel & recent logs:** نمایش نشانی‌های محلی/شبکه، دستور تونل SSH و ۴۰ خط آخر لاگ‌های سرویس.
 - **`[6]` Create backup snapshot & view storage info:** تهیه فایل پشتیبان یکپارچه (`tar.gz` به همراه `.sha256`) درون `backups/` در حالت همگام با SQLite WAL.
 - **`[7]` Firewall (UFW) & Nginx HTTPS config snippets:** نمایش دستور آماده فایروال و نمونه پیکربندی Nginx متناسب با پورت و دامنه فعلی.
-- **`[8]` Uninstall application ONLY:** حذف فایل‌های برنامه و سرویس با **حفظ کامل پوشه داده‌ها (`/var/lib/archoffice`)**.
-- **`[9]` COMPLETE PURGE:** پاک‌سازی کامل و دائمی برنامه، سرویس `systemd`، کاربر سیستم و کل پوشه داده‌ها/پشتیبان‌ها پس از تایپ عبارت تأیید `DELETE ALL DATA`.
+- **`[8]` Upgrade from GitHub:** بررسی آخرین نسخه در گیت‌هاب، دریافت بسته با بررسی کامل چک‌سام `SHA-256`، تهیه بکاپ پیش از ارتقا و به‌روزرسانی درجا با **حفظ کامل `office.db`، فایل‌ها و تنظیمات شبکه**.
+- **`[9]` Uninstall application ONLY / COMPLETE PURGE:** انتخاب بین حذف فایل‌های برنامه (با حفظ کامل پوشه داده‌ها) یا پاک‌سازی کامل و دائمی برنامه، سرویس و کل داده‌ها پس از تایپ عبارت `DELETE ALL DATA`.
 
 ### دستورات مستقیم خط فرمان (`atd` / `archoffice`)
 
@@ -85,6 +85,7 @@ sudo atd status                    # وضعیت سرویس و پورت
 sudo atd stop | start | restart    # کنترل سریع سرویس
 sudo atd set-port 8080 --bind lan  # تغییر مستقیم پورت و حالت شبکه
 sudo atd reset-admin               # ریست سریع نام کاربری و رمز مدیر
+sudo atd upgrade [--yes]           # ارتقای خودکار از آخرین نسخه گیت‌هاب
 sudo atd backup                    # تهیه بکاپ فوری با چک‌سام
 sudo atd logs                      # مشاهده لاگ‌ها (journalctl)
 atd url                            # نمایش نشانی‌های دسترسی

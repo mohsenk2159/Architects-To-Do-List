@@ -68,9 +68,9 @@ async function freePort() {
   });
 }
 
-function runCommand(cmd, cmdArgs) {
+function runCommand(cmd, cmdArgs, extraEnv = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, cmdArgs, { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(cmd, cmdArgs, { env: { ...process.env, ...extraEnv }, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "", stderr = "";
     child.stdout.on("data", c => { stdout += c; });
     child.stderr.on("data", c => { stderr += c; });
@@ -280,6 +280,55 @@ async function startDiagnosticsHost(expectedPort) {
       await host.stop();
     }
     console.log("PASS atd CLI set-port, reset-admin, and offline snapshot backup verified");
+
+    // Exercise `atd upgrade` against a mock HTTP release mirror (tamper rejection + verified install)
+    let serveWrongSha = true;
+    const runFileName = path.basename(runInstaller);
+    const releaseServer = http.createServer((req, res) => {
+      if (req.url === "/SHA256SUMS.txt") {
+        const digest = serveWrongSha ? "0".repeat(64) : build.installerRunSha256;
+        res.writeHead(200, { "Content-Type": "text/plain" });
+        return res.end(`${digest}  ${runFileName}\n`);
+      }
+      if (req.url === "/release-manifest.json") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(fs.readFileSync(path.join(releaseDir, "release-manifest.json")));
+      }
+      if (req.url === "/" + encodeURIComponent(runFileName)) {
+        res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": fs.statSync(runInstaller).size });
+        return fs.createReadStream(runInstaller).pipe(res);
+      }
+      res.writeHead(404);
+      res.end("Not found");
+    });
+    await new Promise(resolve => releaseServer.listen(0, "127.0.0.1", resolve));
+    const mirrorBase = `http://127.0.0.1:${releaseServer.address().port}`;
+    try {
+      const badUpgrade = await runCommand(atdBin, ["upgrade", "--yes"], { ARCHOFFICE_RELEASE_BASE_URL: mirrorBase });
+      assert.notEqual(badUpgrade.code, 0, "Expected SHA-256 mismatch upgrade to abort");
+      assert.match(badUpgrade.stderr + badUpgrade.stdout, /SHA-256 verification failed/);
+      serveWrongSha = false;
+      const goodUpgrade = await runCommand(atdBin, ["upgrade", "--yes"], { ARCHOFFICE_RELEASE_BASE_URL: mirrorBase });
+      assert.equal(goodUpgrade.code, 0, goodUpgrade.stdout + goodUpgrade.stderr);
+      assert.match(goodUpgrade.stdout, /Upgrade completed successfully!/);
+      const afterSettings = JSON.parse(fs.readFileSync(path.join(installDir, "linux-settings.json"), "utf8"));
+      assert.equal(afterSettings.port, newPort);
+      assert.equal(afterSettings.bind, "lan");
+      const postHost = await startDiagnosticsHost(newPort);
+      try {
+        const postLogin = await request(newPort, "POST", "/api/login", { login: "newboss", password: resetPassword });
+        assert.equal(postLogin.status, 200);
+        const postData = await request(newPort, "GET", "/api/data", null, { Cookie: String(postLogin.headers["set-cookie"] || "").split(";")[0] });
+        assert.equal(postData.status, 200);
+        assert.equal(postData.body.office.name, officeName);
+        assert.equal(postData.body.projects.length, 1);
+      } finally {
+        await postHost.stop();
+      }
+      console.log("PASS atd upgrade rejects bad checksums and installs verified GitHub release cleanly preserving settings and data");
+    } finally {
+      await new Promise(resolve => releaseServer.close(resolve));
+    }
 
     // Uninstall preserves dataDir and user-created unknown files, while deleting verified app files
     const uninstallRes = await runCommand(path.join(installDir, "bin", "uninstall"), ["--silent"]);

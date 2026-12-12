@@ -1333,6 +1333,7 @@ function printCliHelp() {
     "  sudo atd status | start | stop | restart  Manage server service",
     "  sudo atd set-port <port> [--bind loopback|lan]  Change listening port & bind",
     "  sudo atd reset-admin                      Reset Owner username & password",
+    "  sudo atd upgrade [--yes]                  Upgrade cleanly from GitHub latest release",
     "  sudo atd backup                           Create verified snapshot archive",
     "  sudo atd logs                             Show recent server logs",
     "  atd url                                   Print reachable URLs",
@@ -1359,7 +1360,7 @@ async function handleCtl(argv) {
   const releaseDir = installedReleaseDir(installDir, pointer);
   const settings = readLinuxSettings(installDir) || { port: 4174, bind: "loopback", publicOrigins: [], trustProxy: false };
 
-  if (["menu", "set-port", "reset-admin", "backup", "purge"].includes(sub)) {
+  if (["menu", "set-port", "reset-admin", "backup", "upgrade", "purge"].includes(sub)) {
     const atdConsole = require("./atd-console.cjs");
     const handled = await atdConsole.runCliAction({
       installDir,
@@ -1369,7 +1370,10 @@ async function handleCtl(argv) {
       releaseDir,
       h: consoleHelpers()
     }, sub, extra);
-    if (handled !== false) return;
+    if (handled !== false) {
+      await new Promise(resolve => process.stdout.write("", resolve));
+      process.exit(process.exitCode || 0);
+    }
   }
 
   if (sub === "url") {

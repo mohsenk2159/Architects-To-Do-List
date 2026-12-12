@@ -1076,6 +1076,11 @@ const server=http.createServer(async(req,res)=>{
           }catch(error){if(staged)chat.discardUpload(staged);throw error;}
         }
       }
+      if(url.pathname==="/api/chat/attachments"&&req.method==="GET")return json(res,200,chat.adminAttachments(u,url.searchParams));
+      if(url.pathname==="/api/chat/attachments/purge"&&req.method==="POST"){
+        const input=await readBody(req,65536);return json(res,200,await authenticatedWrite(req,current=>chat.adminPurgeAttachments(current,input)));
+      }
+      if(parts[2]==="attachments"&&parts.length===4&&req.method==="DELETE")return json(res,200,await authenticatedWrite(req,current=>chat.adminDeleteAttachment(current,parts[3])));
       if(parts[2]==="attachments"&&parts.length===5&&parts[4]==="download"&&["GET","HEAD"].includes(req.method)){
         const file=chat.downloadMeta(u,parts[3]),inline=file.kind==="VOICE"||file.kind==="audio";
         res.setHeader("Content-Security-Policy","default-src 'none'; sandbox");

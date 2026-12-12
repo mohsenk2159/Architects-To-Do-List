@@ -138,6 +138,89 @@ function createChat(ctx){
   function rootFor(a){assert(a&&UUID.test(a.id)&&UUID.test(a.rootId),"شناسه فایل گفت‌وگو معتبر نیست.",409);const r=state().roots.find(r=>r.id===a.rootId);assert(r,"پوشه فایل گفت‌وگو یافت نشد.",404);normalizePath(r.path);markerOK(r.path);return r.path;}
   function verifiedFile(a){const root=rootFor(a),filename=path.join(root,a.id+".chatblob");assert(fs.existsSync(filename),"فایل موقت حذف شده یا در دسترس نیست.",410);const stat=fs.lstatSync(filename);assert(stat.isFile()&&!stat.isSymbolicLink()&&stat.size===a.size,"فایل موقت معتبر نیست.",410);return filename;}
   function stageRemoval(a){const root=rootFor(a),original=path.join(root,a.id+".chatblob"),stage=original+".expired-"+id();if(!fs.existsSync(original))return;const stat=fs.lstatSync(original);assert(stat.isFile()&&!stat.isSymbolicLink(),"فایل موقت معتبر نیست.",409);fs.renameSync(original,stage);onRollback(()=>{if(fs.existsSync(stage)&&!fs.existsSync(original))fs.renameSync(stage,original);});afterCommit(()=>{try{fs.unlinkSync(stage);}catch{cleanupError="حذف برخی فایل‌ها به علت باز بودن فایل یا مجوز پوشه ناموفق بود؛ دوباره تلاش می‌شود.";lastCleanup=0;}});}
+  function blobExists(a){const r=state().roots.find(x=>x.id===a?.rootId);if(!r)return false;try{normalizePath(r.path);markerOK(r.path);return fs.existsSync(path.join(r.path,a.id+".chatblob"));}catch{return false;}}
+  function attachmentStatus(a,retentionMs,t){if(a.deletedAt)return "DELETED";const ttl=a.messageId?retentionMs:PENDING_TTL;if(Date.parse(a.createdAt)+ttl<=t)return "EXPIRED";return a.messageId?"ACTIVE":"PENDING";}
+  function employeeLookup(){const map=new Map();for(const e of getDb().history?.employees||[])map.set(e.id,e);for(const e of getDb().employees||[])map.set(e.id,e);return map;}
+  function adminAttachmentRow(a,retentionMs,empMap,t){
+    const ttl=a.messageId?retentionMs:PENDING_TTL,created=Date.parse(a.createdAt),status=attachmentStatus(a,retentionMs,t),onDisk=blobExists(a);
+    const sender=empMap.get(a.senderId),recipient=empMap.get(a.recipientId);
+    return{id:a.id,name:a.name,mime:a.mime,kind:a.kind,size:a.size,createdAt:a.createdAt,expiresAt:new Date(created+ttl).toISOString(),deletedAt:a.deletedAt||null,deleteReason:a.deleteReason||null,status,onDisk,attached:!!a.messageId,senderId:a.senderId,recipientId:a.recipientId,senderName:sender?.name||"همکار",senderEnglishName:sender?.englishName||"",recipientName:recipient?.name||"همکار",recipientEnglishName:recipient?.englishName||""};
+  }
+  function adminAttachments(u,params={}){
+    u=owner(u);
+    const statusFilter=String(getParam(params,"status","stored")),kindFilter=String(getParam(params,"kind","all")),sort=String(getParam(params,"sort","largest")),search=String(getParam(params,"search","")).trim().toLocaleLowerCase(),limit=Number(getParam(params,"limit",500));
+    assert(["stored","all","ACTIVE","EXPIRED","PENDING","DELETED"].includes(statusFilter),"فیلتر وضعیت فایل معتبر نیست.");
+    assert(["all","FILE","VOICE"].includes(kindFilter),"فیلتر نوع فایل معتبر نیست.");
+    assert(["largest","smallest","newest","oldest","expiring"].includes(sort),"ترتیب نمایش فایل معتبر نیست.");
+    assert(search.length<=200,"عبارت جست‌وجو معتبر نیست.");
+    assert(Number.isInteger(limit)&&limit>=1&&limit<=1000,"تعداد نمایش فایل‌ها معتبر نیست.");
+    const s=state(),c=s.settings,t=Date.now(),retentionMs=c.retentionDays*86400000,empMap=employeeLookup();
+    const rows=s.attachments.map(a=>adminAttachmentRow(a,retentionMs,empMap,t));
+    const summary={totalRecords:rows.length,storedCount:0,deletableCount:0,activeCount:0,expiredCount:0,pendingCount:0,deletedCount:0,fileCount:0,voiceCount:0,activeBytes:0,expiredBytes:0,pendingBytes:0,reclaimableBytes:0,fileBytes:0,voiceBytes:0,usedBytes:0};
+    for(const row of rows){
+      const stored=!row.deletedAt||row.onDisk;
+      if(stored)summary.storedCount++;
+      if(!row.deletedAt||row.onDisk)summary.deletableCount++;
+      if(row.status==="ACTIVE"){summary.activeCount++;summary.activeBytes+=row.size;}
+      else if(row.status==="EXPIRED"){summary.expiredCount++;summary.expiredBytes+=row.size;summary.reclaimableBytes+=row.size;}
+      else if(row.status==="PENDING"){summary.pendingCount++;summary.pendingBytes+=row.size;}
+      else if(row.status==="DELETED"){summary.deletedCount++;if(row.onDisk)summary.reclaimableBytes+=row.size;}
+      if(!row.deletedAt){summary.usedBytes+=row.size;if(row.kind==="VOICE"){summary.voiceCount++;summary.voiceBytes+=row.size;}else{summary.fileCount++;summary.fileBytes+=row.size;}}
+    }
+    const filtered=rows.filter(row=>{
+      if(statusFilter==="stored"&&!(!row.deletedAt||row.onDisk))return false;
+      if(["ACTIVE","EXPIRED","PENDING","DELETED"].includes(statusFilter)&&row.status!==statusFilter)return false;
+      if(kindFilter!=="all"&&row.kind!==kindFilter)return false;
+      if(search&&![row.name,row.senderName,row.senderEnglishName,row.recipientName,row.recipientEnglishName].some(v=>String(v||"").toLocaleLowerCase().includes(search)))return false;
+      return true;
+    });
+    filtered.sort((a,b)=>{
+      if(sort==="largest")return b.size-a.size||b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id);
+      if(sort==="smallest")return a.size-b.size||b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id);
+      if(sort==="oldest")return a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id);
+      if(sort==="expiring")return a.expiresAt.localeCompare(b.expiresAt)||a.id.localeCompare(b.id);
+      return b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id);
+    });
+    return{attachments:filtered.slice(0,limit),totalMatched:filtered.length,summary,storage:storage(),settings:{enabled:c.enabled,maxFileMB:c.maxFileMB,retentionDays:c.retentionDays,storagePath:c.storagePath,version:c.version}};
+  }
+  function purgeTargets(u,selectRows,requireFound=false){
+    u=owner(u);
+    const s=state(true),t=Date.now(),matches=selectRows(s.attachments,s.settings,t);
+    if(requireFound)assert(matches.length>0,"فایل یافت نشد.",404);
+    const actionable=matches.filter(a=>!a.deletedAt||blobExists(a)),batch=actionable.slice(0,500),remaining=Math.max(0,actionable.length-batch.length);
+    const at=now();let removed=0,unlinkedOnly=0,freedBytes=0;const removedIds=[],affectedMessages=new Set();
+    for(const a of batch){
+      stageRemoval(a);
+      if(!a.deletedAt){a.deletedAt=at;a.deleteReason="ADMIN_PURGE";removed++;freedBytes+=a.size;removedIds.push(a.id);if(a.messageId)affectedMessages.add(a.messageId);}
+      else unlinkedOnly++;
+    }
+    if(removed>0)getDb().audit.push({id:id(),at,userId:u.id,actor:u.name,action:"delete",collection:"chatAttachments",recordId:removed===1?removedIds[0]:"bulk",summary:`پاکسازی ${removed} فایل موقت گفت‌وگو`});
+    if(removed>0||unlinkedOnly>0)afterCommit(()=>{
+      lastCleanup=0;
+      for(const mid of affectedMessages){const m=state().messages.find(row=>row.id===mid);if(m&&!m.deletedAt)notifyUsers([m.senderId,m.recipientId],"message",uid=>({type:"edited",senderId:m.senderId,recipientId:m.recipientId,message:messagePublic(m,{id:uid})}));}
+    });
+    return{removed,unlinkedOnly,freedBytes,remaining,storage:storage()};
+  }
+  function adminDeleteAttachment(u,fid){
+    u=owner(u);
+    assert(typeof fid==="string"&&UUID.test(fid),"فایل یافت نشد.",404);
+    return purgeTargets(u,list=>list.filter(a=>a.id===fid),true);
+  }
+  function adminPurgeAttachments(u,input={}){
+    u=owner(u);
+    assert(input&&typeof input==="object"&&!Array.isArray(input),"درخواست پاکسازی معتبر نیست.");
+    const mode=input.mode||(Array.isArray(input.ids)?"selected":"");
+    assert(["selected","expired","all"].includes(mode),"نوع پاکسازی معتبر نیست.");
+    if(mode==="selected"){
+      assert(Array.isArray(input.ids)&&input.ids.length>=1&&input.ids.length<=500&&new Set(input.ids).size===input.ids.length&&input.ids.every(x=>typeof x==="string"&&UUID.test(x)),"فهرست فایل‌های انتخاب‌شده معتبر نیست.");
+      const selectedIds=new Set(input.ids);
+      return purgeTargets(u,list=>list.filter(a=>selectedIds.has(a.id)),false);
+    }
+    if(mode==="expired"){
+      return purgeTargets(u,(list,c,t)=>list.filter(a=>(!a.deletedAt&&Date.parse(a.createdAt)+(a.messageId?c.retentionDays*86400000:PENDING_TTL)<=t)||(!!a.deletedAt&&blobExists(a))),false);
+    }
+    return purgeTargets(u,list=>list.filter(a=>!a.deletedAt||blobExists(a)),false);
+  }
   function spaceAt(root){let at=normalizePath(root);while(!fs.existsSync(at)){const parent=path.dirname(at);assert(parent!==at,"درایو پوشه ذخیره یافت نشد.",409);at=parent;}const st=fs.statfsSync(at,{bigint:true}),clamp=v=>Number(v>BigInt(Number.MAX_SAFE_INTEGER)?BigInt(Number.MAX_SAFE_INTEGER):v);return{freeBytes:clamp(st.bavail*st.bsize),totalBytes:clamp(st.blocks*st.bsize)};}
   function storage(){const c=state().settings;let physical=0;for(const a of state().attachments)if(!a.deletedAt)physical+=a.size;try{const bytes=spaceAt(c.storagePath);return{...bytes,usedBytes:physical,pendingBytes,lowSpace:bytes.freeBytes<=LOW_SPACE,thresholdBytes:LOW_SPACE,error:cleanupError||null};}catch{return{freeBytes:null,totalBytes:null,usedBytes:physical,pendingBytes,lowSpace:false,thresholdBytes:LOW_SPACE,error:"فضای پوشه گفت‌وگو قابل بررسی نیست؛ مسیر و مجوز نوشتن سرور را بررسی کنید."};}}
   function settings(u){owner(u);return{settings:structuredClone(state().settings),employees:getDb().employees.filter(e=>e.active===true).map(safe),storage:storage()};}
@@ -173,7 +256,7 @@ function createChat(ctx){
   function validMutationTime(value,createdAt,window){return value===undefined||value===null||(typeof value==="string"&&Number.isFinite(Date.parse(value))&&Date.parse(value)>=Date.parse(createdAt)&&Date.parse(value)-Date.parse(createdAt)<=window);}
   function validState(db){if(!db.chat)return;const s=db.chat,c=s.settings;assert(s.version===1&&c&&Number.isInteger(c.version)&&c.version>=1&&typeof c.enabled==="boolean"&&Array.isArray(c.allowedUserIds)&&c.allowedUserIds.length<=1000&&new Set(c.allowedUserIds).size===c.allowedUserIds.length&&c.allowedUserIds.every(v=>typeof v==="string"&&UUID.test(v))&&Number.isInteger(c.maxFileMB)&&c.maxFileMB>=1&&c.maxFileMB<=100&&Number.isInteger(c.retentionDays)&&c.retentionDays>=1&&c.retentionDays<=365&&typeof c.storagePath==="string","تنظیمات گفت‌وگو در پشتیبان معتبر نیست.");validatePathDeclaration(c.storagePath);assert(Array.isArray(s.roots)&&s.roots.length<=1000&&Array.isArray(s.attachments)&&s.attachments.length<=50000&&Array.isArray(s.messages)&&s.messages.length<=50000&&s.preferences&&typeof s.preferences==="object"&&!Array.isArray(s.preferences)&&Object.values(s.preferences).every(v=>STATUSES.has(v)),"ساختار گفت‌وگو در پشتیبان معتبر نیست.");const roots=new Set(),files=new Set(),messages=new Set(),clientIds=new Set();for(const r of s.roots){assert(UUID.test(r.id)&&!roots.has(r.id)&&typeof r.path==="string"&&r.path.length<=600,"پوشه گفت‌وگو در پشتیبان معتبر نیست.");validatePathDeclaration(r.path);roots.add(r.id);}for(const a of s.attachments){assert(UUID.test(a.id)&&!files.has(a.id)&&roots.has(a.rootId)&&UUID.test(a.senderId)&&UUID.test(a.recipientId)&&a.senderId!==a.recipientId&&typeof a.name==="string"&&a.name.length<=180&&!/[\x00-\x1f\\/:]/.test(a.name)&&TYPES[path.extname(a.name).toLowerCase()]===a.mime&&["FILE","VOICE"].includes(a.kind)&&Number.isInteger(a.size)&&a.size>0&&a.size<=100*MiB&&Number.isFinite(Date.parse(a.createdAt))&&(!a.messageId||UUID.test(a.messageId))&&(!a.deletedAt||Number.isFinite(Date.parse(a.deletedAt))),"فایل گفت‌وگو در پشتیبان معتبر نیست.");files.add(a.id);}for(const m of s.messages){const key=m.senderId+":"+m.clientId;assert(UUID.test(m.id)&&!messages.has(m.id)&&UUID.test(m.senderId)&&UUID.test(m.recipientId)&&m.senderId!==m.recipientId&&typeof m.text==="string"&&m.text.length<=10000&&m.style&&FONTS.has(m.style.fontFamily)&&Number.isInteger(m.style.fontSize)&&m.style.fontSize>=10&&m.style.fontSize<=24&&/^#[0-9a-f]{6}$/i.test(m.style.color)&&Array.isArray(m.attachmentIds)&&m.attachmentIds.length<=8&&new Set(m.attachmentIds).size===m.attachmentIds.length&&m.attachmentIds.every(fid=>files.has(fid)&&s.attachments.some(a=>a.id===fid&&a.messageId===m.id&&a.senderId===m.senderId&&a.recipientId===m.recipientId))&&(m.deletedAt?m.text===""&&m.attachmentIds.every(fid=>s.attachments.some(a=>a.id===fid&&!!a.deletedAt)):(m.text.trim()||m.attachmentIds.length))&&Number.isFinite(Date.parse(m.createdAt))&&(!m.readAt||Number.isFinite(Date.parse(m.readAt)))&&validMutationTime(m.editedAt,m.createdAt,EDIT_WINDOW)&&validMutationTime(m.deletedAt,m.createdAt,DELETE_WINDOW)&&(!m.deletedAt||!m.editedAt||Date.parse(m.editedAt)<=Date.parse(m.deletedAt))&&(!m.clientId||(UUID.test(m.clientId)&&!clientIds.has(key))),"پیام گفت‌وگو در پشتیبان معتبر نیست.");messages.add(m.id);if(m.clientId)clientIds.add(key);}for(const a of s.attachments)assert(!a.messageId||messages.has(a.messageId),"ارتباط فایل و پیام در پشتیبان معتبر نیست.");}
   validState(getDb());
-  return{bootstrap,directory,messages,send,editMessage,deleteMessage,markRead,heartbeat,settings,updateSettings,stageUpload,commitUpload,discardUpload,downloadMeta,cleanup,needsCleanup,validState,allowed,disconnectSession,forgetUser,presence,subscribe,closeEvents,LOW_SPACE,MAX_FILE_MB:100};
+  return{bootstrap,directory,messages,send,editMessage,deleteMessage,markRead,heartbeat,settings,updateSettings,adminAttachments,adminDeleteAttachment,adminPurgeAttachments,stageUpload,commitUpload,discardUpload,downloadMeta,cleanup,needsCleanup,validState,allowed,disconnectSession,forgetUser,presence,subscribe,closeEvents,LOW_SPACE,MAX_FILE_MB:100};
 }
 module.exports=createChat;
 module.exports.validChatFile=validChatFile;

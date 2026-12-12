@@ -29,9 +29,9 @@ Both Windows and Linux packages bundle a verified **Node.js `v24.20.0` runtime**
 
 | Platform | Package | Size | SHA-256 Digest | Download |
 |---|---|---|---|---|
-| **Windows x64** | Self-contained GUI Installer (`Setup.exe`) | `35.9 MB` (`37,638,656 B`) | `d49a0fd2063e2fb9c926b7bf65b4cda9602d42f072cf572e85ed817bad8889d8` | [Download `.exe`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-updated-x64.exe) |
-| **Linux x64 Server** | Self-extracting Terminal Installer (`.run`) | `45.1 MB` (`47,267,375 B`) | `8320555cab8a7fa3605c191c9effbe5cf1dfffc951e7fb5f87ba4e1d26a1f8be` | [Download `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
-| **Linux x64 Archive** | Standard Extractable Archive (`.tar.gz`) | `45.1 MB` (`47,266,478 B`) | `762473e91fbb2ece037aa474e61f0cdaf13dfa58e86c184dc1a4282026b8cc9e` | [Download `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
+| **Windows x64** | Self-contained GUI Installer (`Setup.exe`) | `35.9 MB` (`37,650,944 B`) | `ad87934d6cd7c9c25f4d9f6e2dc04860616bfb6d2138e06db5cd2796880a2f3b` | [Download `.exe`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-updated-x64.exe) |
+| **Linux x64 Server** | Self-extracting Terminal Installer (`.run`) | `45.1 MB` (`47,283,854 B`) | `7196d504b8e59bf7ea321b0df35a38e9cb9fd0d68cc29c8a9a75bb85a737df30` | [Download `.run`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-Setup-1.8.5-linux-x64.run) |
+| **Linux x64 Archive** | Standard Extractable Archive (`.tar.gz`) | `45.1 MB` (`47,282,957 B`) | `b37e40ac87f2765411c84c9d1450a9c9e8b0b85244e5417d2c691e16c4907da0` | [Download `.tar.gz`](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/Architects-To-Do-List-1.8.5-linux-x64.tar.gz) |
 | **Checksums** | Verified Release Digests | `341 B` | — | [SHA256SUMS.txt](https://github.com/mohsenk2159/Architects-To-Do-List/releases/download/v1.8.5-updated/SHA256SUMS.txt) |
 
 ### Linux Server (One-Step Terminal Wizard)
@@ -44,7 +44,7 @@ sudo ./Architects-To-Do-List-Setup-1.8.5-linux-x64.run
 
 - Pure English interactive CLI wizard (works cleanly over any SSH/TTY console), configuring separated install (`/opt/archoffice`) and office data (`/var/lib/archoffice`) paths, port (`1024–65535`), `loopback`/`lan` binding, and optional Reverse Proxy origins.
 - Issues the one-time **64-character Setup Token** (30-minute TTL) and lets you initialize the office & owner account **directly inside the terminal** (recommended for headless SSH servers; browser setup stays loopback-locked for security, or reachable via `ssh -N -L`).
-- Registers an unprivileged `archoffice` user, `systemd` service (`archoffice.service`), and the dedicated **`atd` Server Control Console** (`sudo atd` launches an interactive menu to start/stop service, change port/bind, reset Owner credentials, create snapshot backups, uninstall, or completely purge the server).
+- Registers an unprivileged `archoffice` user, `systemd` service (`archoffice.service`), and the dedicated **`atd` Server Control Console** (`sudo atd` opens an interactive menu to start/stop service, change port/bind, reset Owner credentials, create snapshot backups, **self-upgrade from GitHub with option `[8]`**, or uninstall/purge the server).
 
 ### Windows Desktop
 
@@ -78,7 +78,7 @@ flowchart LR
 | **Role-Based Scoped Access** | **9 roles** (`OWNER`, `PM`, `ARCHITECT`, `DRAFTER`, `ENGINEER`, `SUPERVISOR`, `FINANCE`, `ADMIN`, `MEMBER`) enforcing strict v17 project-scoped isolation across clients, contacts, documents, meetings, and finance (`financeAccess`). |
 | **Financial Ledger & Control** | Up to 5 reusable source accounts per client, history preservation on deletion, **debt-only project expenses**, receipt allocation ceilings against contract obligations, financial audit ledger, and owner-controlled **closed accounting periods**. |
 | **Project Controls & Drawing Reviews (v1.8)** | Contract change addenda requiring owner approval & client evidence, immutable schedule baselines with SVG timeline shift comparison, confidential internal hourly costing & live work timer (`0.01h`), meeting decision-to-task linking, and revision-pinned drawing issue tracking with local TXT search (optional `tesseract` / `pdftotext` / `pdftoppm`). |
-| **Live Chat (`SSE`) & Work Orders** | Real-time messaging & read receipts over `/api/chat/events`, presence controls (`busy` / `appear offline`), header-based uploads verified with magic bytes, voice messages, timed edit (`15m`) / delete (`1m`), retention cleanup, plus independent staff checklists (`Work Orders`) with revisioned completion reports. |
+| **Live Chat (`SSE`) & Work Orders** | Real-time messaging & read receipts over `/api/chat/events` (works seamlessly on LAN plain HTTP as well as HTTPS), presence controls, magic-byte file & voice uploads, timed edit (`15m`) / delete (`1m`), retention cleanup, **owner-only stored chat file inspector & bulk purge console**, plus independent staff checklists (`Work Orders`). |
 | **Tabbed Settings & Login Studio** | Settings organized cleanly into **6 topic tabs** (`Office & letterhead`, `Time, language & calendar`, `Sign-in appearance`, `Conversations`, `Network & shortcut`, `Office bank accounts`), customizable login animation/copy/media (up to 20 MiB with HTTP `206` streaming), and one-click LAN shortcut bundles. |
 | **Security & Recovery** | Async `crypto.scrypt` passwords (10–256 ASCII chars) with dummy timing equalization, anti-DoS login rate limiting, bounded session caps, `HttpOnly; SameSite=Strict` cookies (`; Secure` behind TLS proxy), 8 one-time recovery codes, owner emergency recovery key, AES-256-GCM encrypted backups, owner recycle bin with restore & **permanent erasure**, and Ed25519 signed developer attribution ([`about.signature.json`](about.signature.json)). |
 
@@ -98,6 +98,7 @@ sudo atd stop | start | restart    # Control systemd / detached runtime
 sudo atd set-port 8080 --bind lan  # Reconfigure listening port & LAN access
 sudo atd reset-admin               # Safely reset Owner username & password
 sudo atd backup                    # Create SQLite-consistent snapshot + SHA256
+sudo atd upgrade                   # Download, SHA-256 verify & apply latest GitHub release
 sudo atd logs                      # Tail systemd journal logs
 sudo atd uninstall                 # Remove app only (preserve office.db)
 sudo atd purge                     # Complete purge of app, user & all data

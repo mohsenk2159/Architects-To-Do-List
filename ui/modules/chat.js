@@ -10,7 +10,8 @@
     drafts: new Map(), notified: new Map(), directoryBusy: false, messagesBusy: false, bootBusy: false, sending: false, uploading: false,
     error: '', errorSource: '', lastActivity: Date.now(), lastBootstrap: 0, lastPresence: 0, lastDirectory: 0, lastMessages: 0, lastRead: '', loading: false, recorder: null,
     stream: null, recordingTimer: null, recordingStarted: 0, audioChunks: [], cancelRecording: false, notificationDialog: null,
-    serverOffset: 0, messageRevision: 0, messagesRequest: 0, changingMessages: new Set(), syncAt: '', events: null, sseReady: false, sseEverConnected: false};
+    serverOffset: 0, messageRevision: 0, messagesRequest: 0, changingMessages: new Set(), syncAt: '', events: null, sseReady: false, sseEverConnected: false,
+    adminFiles: {loaded: false, loading: false, busy: false, error: '', filter: 'stored', sort: 'largest', search: '', selected: new Set(), data: null}};
   const owner = () => A.user?.role === 'OWNER';
   const available = () => !!(A.user && S.bootstrap?.available && S.bootstrap.enabled);
   const personName = p => (A.state.lang === 'en' && p?.englishName) || p?.name || l('همکار', 'Colleague');
@@ -124,6 +125,8 @@
     S.bootBusy = S.directoryBusy = S.messagesBusy = S.sending = S.uploading = false;
     S.lastDirectory = 0;
     S.serverOffset = 0; S.messageRevision++; S.messagesRequest++; S.changingMessages.clear(); S.syncAt = ''; S.sseEverConnected = false;
+    S.adminFiles = {loaded: false, loading: false, busy: false, error: '', filter: 'stored', sort: 'largest', search: '', selected: new Set(), data: null};
+    const ed = $('editor'); if (ed && !ed.open) ed.replaceChildren();
     S.notificationDialog?.close(); S.notificationDialog?.remove(); S.notificationDialog = null;
   }
   function notificationStamp(n) { return `${n.lastMessageAt || ''}|${n.count || 0}`; }
@@ -160,7 +163,11 @@
   }
   function storageContent(storage) {
     if (!storage) return `<p class="mini-note">${e(l('در حال بررسی فضای سرور…', 'Checking server storage…'))}</p>`;
-    return `<div class="chat-storage-grid"><div><small>${e(l('فضای آزاد درایو', 'Free drive space'))}</small><strong>${storage.freeBytes == null ? '—' : e(size(storage.freeBytes))}</strong></div><div><small>${e(l('فایل‌های موقت گفت‌وگو', 'Temporary chat files'))}</small><strong>${e(size(storage.usedBytes))}</strong></div></div>${storage.error ? `<p class="notice warning">${e(storage.error)}</p>` : ''}${storage.lowSpace ? `<p class="notice warning">${e(l('فضای آزاد درایو به ۱۰ گیگابایت یا کمتر رسیده است. فایل‌های غیرضروری را پاک کنید یا پوشهٔ ذخیره را به درایو دیگری تغییر دهید.', 'Free drive space is 10 GB or less. Remove unneeded files or select a folder on another drive.'))}</p>` : ''}`;
+    const total = Number(storage.totalBytes) || 0, free = Number(storage.freeBytes) || 0, chatUsed = Number(storage.usedBytes) || 0;
+    const diskUsedPct = total > 0 ? Math.min(100, Math.max(0, Math.round(((total - free) / total) * 100))) : 0;
+    const chatSharePct = total > 0 && chatUsed > 0 ? Math.min(diskUsedPct || 100, Math.max(1, Math.round((chatUsed / total) * 100))) : 0;
+    const otherUsedPct = Math.max(0, diskUsedPct - chatSharePct);
+    return `<div class="chat-storage-grid"><div><small>${e(l('فضای آزاد درایو', 'Free drive space'))}</small><strong>${storage.freeBytes == null ? '—' : e(size(storage.freeBytes))}</strong></div><div><small>${e(l('فایل‌های موقت گفت‌وگو', 'Temporary chat files'))}</small><strong>${e(size(storage.usedBytes))}</strong></div></div>${total > 0 ? `<div class="chat-disk-bar" aria-hidden="true"><span class="chat-disk-bar-chat" data-bar-pct="${chatSharePct}"></span><span class="chat-disk-bar-other" data-bar-pct="${otherUsedPct}"></span></div><p class="chat-disk-legend"><span><i class="chat-dot is-chat"></i>${e(l('فایل‌های گفت‌وگو', 'Chat files'))}: ${e(size(chatUsed))}</span><span><i class="chat-dot is-other"></i>${e(l('سایر داده‌های درایو', 'Other drive usage'))}</span><span>${e(l('ظرفیت کل', 'Total'))}: ${e(size(total))}</span></p>` : ''}${storage.error ? `<p class="notice warning">${e(storage.error)}</p>` : ''}${storage.lowSpace ? `<p class="notice warning">${e(l('فضای آزاد درایو به ۱۰ گیگابایت یا کمتر رسیده است. فایل‌های غیرضروری را پاک کنید یا پوشهٔ ذخیره را به درایو دیگری تغییر دهید.', 'Free drive space is 10 GB or less. Remove unneeded files or select a folder on another drive.'))}</p>` : ''}`;
   }
   function updateWarning() {
     $('chatStorageWarning')?.remove();
@@ -210,6 +217,21 @@
     const count = $('chatPeopleCount'); if (count) count.textContent = A.n(people.length);
     const header = $('chatPeerHeader'), peer = selected();
     if (header && peer) header.innerHTML = `${avatar(peer)}<div><h2>${e(personName(peer))}</h2><p>${e(statusName(peer.status))}${peer.title ? ' · ' + e(peer.title) : ''}</p></div>`;
+    syncComposerAvailability(peer);
+  }
+  function syncComposerAvailability(peer) {
+    const input = $('chatText');
+    if (!input || !peer) return;
+    const disabled = peer.chatAllowed === false;
+    if (input.disabled !== disabled) {
+      input.disabled = disabled;
+      input.placeholder = disabled ? l('دسترسی گفت‌وگوی این همکار غیرفعال است.', 'Chat is disabled for this colleague.') : l('پیام خود را بنویسید…', 'Write a message…');
+      const fileInput = $('chatFileInput'), rec = $('chatRecordButton'), emojiBtn = document.querySelector('[data-chat-emoji-toggle]');
+      if (fileInput) fileInput.disabled = disabled;
+      if (rec) rec.disabled = disabled;
+      if (emojiBtn) emojiBtn.disabled = disabled;
+      renderPending();
+    }
   }
   async function loadDirectory() {
     if (!available() || S.directoryBusy) return;
@@ -222,9 +244,10 @@
     } catch (error) { if (S.epoch === epoch) showError(error.message); }
     finally { if (S.epoch === epoch) S.directoryBusy = false; }
   }
-  function showError(message, source = '') {
+  function showError(message, source = '', notify = false) {
     S.error = message || ''; S.errorSource = source; const node = $('chatError');
     if (node) { node.textContent = S.error; node.hidden = !S.error; }
+    if (notify && S.error && A.toast) A.toast(S.error);
   }
   function attachmentHtml(file) {
     if (file.deletedAt || file.expired || file.available === false) return `<div class="chat-attachment is-expired"><span aria-hidden="true">▧</span><span><strong>${e(file.name)}</strong><small>${e(l('مهلت نگهداری فایل پایان یافته است.', 'This temporary file has expired.'))}</small></span></div>`;
@@ -391,17 +414,18 @@
     const peerId = S.peerId, epoch = S.epoch, current = draft(); S.uploading = true; renderPending();
     try {
       const response = await fetch('/api/chat/conversations/' + encodeURIComponent(peerId) + '/attachments', {method: 'POST', credentials: 'same-origin', headers: {'x-csrf-token': A.csrf, 'Content-Type': file.type || 'application/octet-stream', 'x-chat-file-name': encodeURIComponent(file.name || 'voice-message.webm'), 'x-chat-file-mime': file.type || 'application/octet-stream', 'x-chat-file-kind': kind}, body: file});
-      const result = await response.json(); if (!response.ok) throw new Error(result.error || result.message || String(response.status));
+      const result = await response.json().catch(() => ({})); if (!response.ok) throw new Error(result.error || result.message || l('خطا در بارگذاری فایل (' + response.status + ')', 'Upload failed (' + response.status + ')'));
       if (S.epoch === epoch && S.peerId === peerId) { current.attachments.push(result.attachment || result); showError(''); }
     } finally { if (S.epoch === epoch) { S.uploading = false; renderPending(); } }
   }
   async function sendMessage() {
     if (!available() || !S.peerId || S.sending || S.uploading) return;
+    captureDraft();
     const current = draft(); if (!current.text.trim() && !current.attachments.length) { $('chatText')?.focus(); return; }
     if (S.recorder) { A.toast(l('ابتدا ضبط صدا را پایان دهید.', 'Finish the voice recording first.')); return; }
     const peerId = S.peerId, epoch = S.epoch; S.sending = true; renderPending();
-    current.clientId ||= crypto.randomUUID();
     try {
+      current.clientId ||= A.uuid();
       const sent = await A.api('/api/chat/conversations/' + encodeURIComponent(peerId) + '/messages', {method: 'POST', body: {text: current.text, style: current.style, attachmentIds: current.attachments.map(file => file.id), clientId: current.clientId}});
       if (S.epoch !== epoch || peerId !== S.peerId) return;
       // The send endpoint returns the complete public message. Render it
@@ -416,7 +440,7 @@
       showError('');
       if (!S.sseReady) { loadMessages().catch(() => {}); loadDirectory().catch(() => {}); }
       input?.focus();
-    } catch (error) { if (S.epoch === epoch) showError(error.message); }
+    } catch (error) { if (S.epoch === epoch) showError(error.message, 'send', true); }
     finally { if (S.epoch === epoch) { S.sending = false; renderPending(); } }
   }
   function updateRecording() {
@@ -451,54 +475,320 @@
         if (S.cancelRecording || S.epoch !== epoch || S.peerId !== peerId || !available()) return;
         const type = recorder.mimeType.split(';')[0] || 'audio/webm', extension = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : 'webm';
         const file = new File(S.audioChunks, 'voice-' + new Date().toISOString().replace(/[:.]/g, '-') + '.' + extension, {type});
-        try { await uploadFile(file, 'audio'); } catch (error) { showError(error.message); }
+        try { await uploadFile(file, 'audio'); } catch (error) { showError(error.message, 'upload', true); }
       }, {once: true});
       recorder.addEventListener('error', () => { stopRecording(true); showError(l('ضبط صدا متوقف شد؛ دوباره امتحان کنید.', 'Voice recording failed; please try again.')); });
       recorder.start(1000); S.recordingTimer = setInterval(() => { updateRecording(); if (Date.now() - S.recordingStarted >= 5 * 60000) stopRecording(false); }, 1000); updateRecording(); showError('');
     } catch (error) { showError(error.name === 'NotAllowedError' ? l('اجازهٔ دسترسی به میکروفون داده نشده است. آن را در تنظیمات مرورگر فعال کنید.', 'Microphone permission was denied. Enable it in your browser settings.') : error.message); }
   }
-  A.chatSettingsCard = () => owner() ? `<section class="panel"><div class="panel-header"><h2>${e(l('گفت‌وگوی کارکنان', 'Staff conversations'))}</h2></div><div class="panel-body"><p class="mini-note">${e(l('فعال‌سازی، دسترسی کارکنان، محدودیت فایل و نگهداری موقت پیوست‌ها.', 'Enable chat, choose staff access, set file limits and temporary attachment retention.'))}</p><p class="mini-note">${e(S.bootstrap?.enabled ? l('وضعیت: فعال', 'Status: enabled') : l('وضعیت: غیرفعال', 'Status: disabled'))}</p>${A.btn(l('تنظیمات گفت‌وگو', 'Chat settings'), 'chat-settings')}</div></section>` : '';
+  function applyBarWidths(scope = document) {
+    scope?.querySelectorAll?.('[data-bar-pct]').forEach(node => {
+      const pct = Math.max(0, Math.min(100, Number(node.dataset.barPct) || 0));
+      node.style.width = pct + '%';
+    });
+  }
+  function adminPersonName(row, prefix) {
+    const fa = row?.[prefix + 'Name'] || '', en = row?.[prefix + 'EnglishName'] || '';
+    return (A.state.lang === 'en' && en) || fa || en || l('همکار', 'Colleague');
+  }
+  function fileTypeBadge(name, kind) {
+    if (kind === 'VOICE') return {code: 'VOICE', tone: 'voice', icon: '♫'};
+    const ext = String(name || '').split('.').pop().toLowerCase();
+    if (ext === 'pdf') return {code: 'PDF', tone: 'pdf', icon: '▧'};
+    if (['dwg', 'dxf', 'ifc', 'rvt', 'rfa', 'skp', '3dm', 'obj', 'stl', 'max'].includes(ext)) return {code: ext.toUpperCase().slice(0, 4), tone: 'cad', icon: '◈'};
+    if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4'].includes(ext)) return {code: ext.toUpperCase().slice(0, 4), tone: 'img', icon: '▣'};
+    if (['zip', 'rar', '7z'].includes(ext)) return {code: ext.toUpperCase().slice(0, 4), tone: 'zip', icon: '▤'};
+    return {code: (ext && ext.length <= 5 ? ext : 'FILE').toUpperCase(), tone: 'doc', icon: '▤'};
+  }
+  function adminStatusBadge(row) {
+    if (row.status === 'ACTIVE') return `<span class="badge">${e(l('فعال', 'Active'))}</span>`;
+    if (row.status === 'EXPIRED') return `<span class="badge amber">${e(l('منقضی روی سرور', 'Expired on disk'))}</span>`;
+    if (row.status === 'PENDING') return `<span class="badge blue">${e(l('ارسال‌نشده', 'Pending'))}</span>`;
+    return `<span class="badge gray">${e(row.onDisk ? l('منتظر حذف فیزیکی', 'Pending unlink') : l('حذف‌شده', 'Deleted'))}</span>`;
+  }
+  function adminReasonLabel(row) {
+    if (row.status === 'DELETED') {
+      const reasons = {
+        ADMIN_PURGE: l('پاکسازی توسط مدیر', 'Removed by owner'),
+        RETENTION: l('انقضای مهلت نگهداری', 'Retention expired'),
+        MESSAGE_DELETED: l('حذف پیام توسط فرستنده', 'Message deleted'),
+        UNSENT: l('فایل رهاشده بدون ارسال', 'Abandoned upload')
+      };
+      return reasons[row.deleteReason] || l('حذف‌شده', 'Deleted');
+    }
+    if (row.status === 'EXPIRED') return l('منقضی شده و قابل پاکسازی', 'Expired — safe to purge');
+    if (row.status === 'PENDING') return l('معلق در صف ارسال', 'Staged upload');
+    const ms = Date.parse(row.expiresAt) - Date.now();
+    if (!Number.isFinite(ms) || ms <= 0) return l('در آستانه انقضا', 'Expiring soon');
+    const hours = Math.ceil(ms / 3600000);
+    if (hours < 24) return l('حدود ' + A.n(hours) + ' ساعت تا انقضا', A.n(hours) + 'h remaining');
+    const days = Math.ceil(ms / 86400000);
+    return l(A.n(days) + ' روز تا انقضا', A.n(days) + 'd left');
+  }
+  function isDeletableFile(row) { return !!row && (!row.deletedAt || !!row.onDisk); }
+  function filteredAdminFiles() {
+    const af = S.adminFiles, all = af.data?.attachments || [];
+    const q = af.search.trim().toLocaleLowerCase(A.state.lang === 'fa' ? 'fa' : 'en');
+    const list = all.filter(row => {
+      if (af.filter === 'stored' && !isDeletableFile(row)) return false;
+      if (af.filter === 'ACTIVE' && row.status !== 'ACTIVE') return false;
+      if (af.filter === 'FILE' && (!isDeletableFile(row) || row.kind === 'VOICE')) return false;
+      if (af.filter === 'VOICE' && (!isDeletableFile(row) || row.kind !== 'VOICE')) return false;
+      if (af.filter === 'EXPIRED' && row.status !== 'EXPIRED' && !(row.deletedAt && row.onDisk)) return false;
+      if (af.filter === 'DELETED' && row.status !== 'DELETED') return false;
+      if (q && ![row.name, row.senderName, row.senderEnglishName, row.recipientName, row.recipientEnglishName].some(v => String(v || '').toLocaleLowerCase().includes(q))) return false;
+      return true;
+    });
+    const sort = af.sort;
+    list.sort((a, b) => {
+      if (sort === 'largest') return b.size - a.size || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
+      if (sort === 'smallest') return a.size - b.size || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
+      if (sort === 'oldest') return a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+      if (sort === 'expiring') return (a.expiresAt || '').localeCompare(b.expiresAt || '') || a.id.localeCompare(b.id);
+      return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
+    });
+    return list;
+  }
+  function adminSummaryMarkup() {
+    const af = S.adminFiles, data = af.data;
+    if (!data) return '';
+    const sum = data.summary || {}, st = data.storage || {};
+    const fileShare = sum.usedBytes > 0 ? Math.round((Number(sum.fileBytes) || 0) / sum.usedBytes * 100) : 0;
+    const voiceShare = sum.usedBytes > 0 ? Math.max(0, 100 - fileShare) : 0;
+    const freeLow = !!st.lowSpace;
+    return `<div class="chat-files-kpis"><article class="chat-files-kpi"><small>${e(l('کل فایل‌های موجود روی سرور', 'Stored on server'))}</small><strong>${e(size(sum.usedBytes || 0))}</strong><span>${e(A.n(sum.storedCount || 0) + ' ' + l('فایل', 'files'))}</span></article><article class="chat-files-kpi is-active"><small>${e(l('پیوست‌های فعال', 'Active attachments'))}</small><strong>${e(size(sum.activeBytes || 0))}</strong><span>${e(A.n(sum.activeCount || 0) + ' ' + l('فعال', 'active') + ' · ' + A.n(sum.voiceCount || 0) + ' ' + l('صوتی', 'voice'))}</span></article><article class="chat-files-kpi${(sum.reclaimableBytes || 0) > 0 ? ' is-warn' : ''}"><small>${e(l('منقضی / قابل آزادسازی', 'Expired / reclaimable'))}</small><strong>${e(size(sum.reclaimableBytes || 0))}</strong><span>${e(A.n(sum.expiredCount || 0) + ' ' + l('فایل منقضی', 'expired'))}</span></article><article class="chat-files-kpi${freeLow ? ' is-danger' : ''}"><small>${e(l('فضای آزاد درایو', 'Free disk space'))}</small><strong>${st.freeBytes == null ? '—' : e(size(st.freeBytes))}</strong><span>${e(freeLow ? l('کمتر از ۱۰ گیگابایت', 'Below 10 GB') : l('وضعیت عادی', 'Healthy'))}</span></article></div>${(sum.usedBytes || 0) > 0 ? `<div class="chat-files-breakdown"><div class="chat-files-breakdown-bar" aria-hidden="true"><span class="chat-bar-file" data-bar-pct="${fileShare}"></span><span class="chat-bar-voice" data-bar-pct="${voiceShare}"></span></div><div class="chat-files-breakdown-legend"><span><i class="chat-dot is-file"></i>${e(l('اسناد و تصاویر', 'Documents & media'))}: ${e(size(sum.fileBytes || 0))}</span><span><i class="chat-dot is-voice"></i>${e(l('پیام‌های صوتی', 'Voice notes'))}: ${e(size(sum.voiceBytes || 0))}</span>${data.settings?.storagePath ? `<code class="chat-path-chip" dir="ltr" title="${e(data.settings.storagePath)}">${e(data.settings.storagePath)}</code>` : ''}</div></div>` : (data.settings?.storagePath ? `<p class="chat-files-path-note"><span>${e(l('مسیر ذخیره روی سرور:', 'Server folder:'))}</span> <code class="chat-path-chip" dir="ltr">${e(data.settings.storagePath)}</code></p>` : '')}${st.error ? `<p class="notice warning">${e(st.error)}</p>` : ''}${freeLow ? `<p class="notice warning">${e(l('فضای آزاد درایو فایل‌های گفت‌وگو به ۱۰ گیگابایت یا کمتر رسیده است. می‌توانید فایل‌های حجیم یا منقضی زیر را حذف کنید.', 'Free drive space for chat files has dropped to 10 GB or less. Purge large or expired files below.'))}</p>` : ''}`;
+  }
+  function adminFiltersMarkup() {
+    const af = S.adminFiles, sum = af.data?.summary || {};
+    const defs = [
+      ['stored', l('موجود روی سرور', 'On server'), sum.storedCount || 0],
+      ['ACTIVE', l('فعال', 'Active'), sum.activeCount || 0],
+      ['FILE', l('فایل و تصویر', 'Files'), sum.fileCount || 0],
+      ['VOICE', l('پیام صوتی', 'Voice'), sum.voiceCount || 0],
+      ['EXPIRED', l('منقضی‌شده', 'Expired'), sum.expiredCount || 0],
+      ['DELETED', l('تاریخچه حذف', 'History'), sum.deletedCount || 0]
+    ];
+    return defs.map(([id, title, count]) => `<button type="button" class="chat-filter-pill${af.filter === id ? ' is-active' : ''}" data-chat-files-filter="${id}"><span>${e(title)}</span><b>${e(A.n(count))}</b></button>`).join('');
+  }
+  function adminFilesBodyMarkup() {
+    const af = S.adminFiles;
+    if (af.loading && !af.data) return `<div class="chat-files-empty"><p>${e(l('در حال دریافت فهرست فایل‌های ذخیره‌شده…', 'Loading stored conversation files…'))}</p></div>`;
+    if (af.error && !af.data) return `<p class="notice warning">${e(af.error)}</p>`;
+    if (!af.data) return '';
+    const sum = af.data.summary || {}, rows = filteredAdminFiles();
+    const visibleIds = new Set(rows.map(r => r.id));
+    for (const id of [...af.selected]) if (!visibleIds.has(id) || !isDeletableFile(rows.find(r => r.id === id))) af.selected.delete(id);
+    const deletableRows = rows.filter(isDeletableFile);
+    const allChecked = deletableRows.length > 0 && deletableRows.every(r => af.selected.has(r.id));
+    const selectedRows = deletableRows.filter(r => af.selected.has(r.id));
+    const selectedBytes = selectedRows.reduce((n, r) => n + (r.size || 0), 0);
+    const arrow = A.state.lang === 'fa' ? '←' : '→';
+    const bulkBar = `<div class="chat-files-bulkbar"><label class="chat-files-check-all"><input type="checkbox" data-chat-files-select-all${allChecked ? ' checked' : ''}${!deletableRows.length || af.busy ? ' disabled' : ''}><span>${e(selectedRows.length ? l(A.n(selectedRows.length) + ' فایل انتخاب‌شده (' + size(selectedBytes) + ')', A.n(selectedRows.length) + ' selected (' + size(selectedBytes) + ')') : l('انتخاب همهٔ موارد نمایش‌داده‌شده (' + A.n(deletableRows.length) + ')', 'Select all shown (' + A.n(deletableRows.length) + ')'))}</span></label><div class="chat-files-bulk-actions">${(sum.expiredCount || 0) > 0 || (sum.reclaimableBytes || 0) > 0 ? `<button type="button" class="button secondary small" data-chat-files-purge-expired${af.busy ? ' disabled' : ''}>${e(l('پاکسازی منقضی‌ها', 'Purge expired'))} (${e(size(sum.reclaimableBytes || 0))})</button>` : ''}${selectedRows.length ? `<button type="button" class="button danger small" data-chat-files-delete-selected${af.busy ? ' disabled' : ''}>${e(l('حذف انتخاب‌شده‌ها', 'Delete selected'))} (${e(A.n(selectedRows.length))})</button>` : ''}${(sum.deletableCount || 0) > 0 ? `<button type="button" class="button small chat-btn-danger-outline" data-chat-files-purge-all${af.busy ? ' disabled' : ''}>${e(l('حذف همهٔ فایل‌ها', 'Purge all files'))}</button>` : ''}</div></div>`;
+    const listHtml = rows.length ? `<div class="chat-files-list">${rows.map(row => {
+      const badge = fileTypeBadge(row.name, row.kind), canDelete = isDeletableFile(row), checked = af.selected.has(row.id);
+      return `<article class="chat-file-row${!canDelete ? ' is-purged' : ''}${checked ? ' is-checked' : ''}" data-chat-file-id="${e(row.id)}">${canDelete ? `<label class="chat-file-check"><input type="checkbox" data-chat-file-select="${e(row.id)}"${checked ? ' checked' : ''}${af.busy ? ' disabled' : ''} aria-label="${e(row.name)}"></label>` : `<span class="chat-file-check is-empty" aria-hidden="true">✓</span>`}<span class="chat-ext-badge is-${e(badge.tone)}" aria-hidden="true"><span>${e(badge.icon)}</span><b>${e(badge.code)}</b></span><div class="chat-file-meta-main"><div class="chat-file-title-line"><strong class="chat-file-name"><bdi dir="auto">${e(row.name)}</bdi></strong>${adminStatusBadge(row)}</div><div class="chat-file-subline"><span class="chat-file-pair">${e(adminPersonName(row, 'sender'))} ${arrow} ${e(adminPersonName(row, 'recipient'))}</span><span aria-hidden="true">·</span><time datetime="${e(row.createdAt)}">${e(timestamp(row.createdAt))}</time><span aria-hidden="true">·</span><span class="chat-file-expiry">${e(adminReasonLabel(row))}</span></div></div><div class="chat-file-aside"><strong class="chat-file-size">${e(size(row.size))}</strong>${canDelete ? `<button type="button" class="button danger small" data-chat-files-delete-one="${e(row.id)}"${af.busy ? ' disabled' : ''}>${e(l('حذف', 'Delete'))}</button>` : `<span class="chat-file-purged-tag">${e(l('آزاد شده', 'Cleaned'))}</span>`}</div></article>`;
+    }).join('')}</div>` : `<div class="chat-files-empty"><span aria-hidden="true">${sum.totalRecords ? '⌕' : '▤'}</span><strong>${e(sum.totalRecords ? l('فایلی با این فیلتر یا جست‌وجو پیدا نشد.', 'No stored files match the current filter.') : l('هنوز هیچ فایلی در گفت‌وگوها ذخیره نشده است.', 'No files have been stored in conversations yet.'))}</strong><p>${e(sum.totalRecords ? l('فیلتر وضعیت را تغییر دهید یا عبارت جست‌وجو را پاک کنید.', 'Try switching the status tab or clearing your search query.') : l('پس از ارسال فایل یا پیام صوتی توسط همکاران، مدیریت حجم و حذف آن‌ها از اینجا انجام می‌شود.', 'Once staff exchange files or voice notes, you can monitor storage and purge them here.'))}</p></div>`;
+    const truncatedNote = af.data.totalMatched > (af.data.attachments?.length || 0) ? `<p class="mini-note">${e(l('نمایش ' + A.n(af.data.attachments.length) + ' مورد از ' + A.n(af.data.totalMatched) + ' رکورد ثبت‌شده.', 'Showing ' + A.n(af.data.attachments.length) + ' of ' + A.n(af.data.totalMatched) + ' stored records.'))}</p>` : '';
+    return `${af.error ? `<p class="notice warning">${e(af.error)}</p>` : ''}${bulkBar}${listHtml}${truncatedNote}<p class="chat-files-privacy-note">${e(l('حفظ حریم خصوصی: مدیر دفتر تنها نام و حجم فایل‌های ذخیره‌شده را برای مدیریت فضا می‌بیند؛ متن پیام‌ها محرمانه باقی می‌ماند.', 'Privacy preserved: the owner can inspect and purge file storage metadata without reading private message text.'))}</p>`;
+  }
+  function adminFilesShellMarkup() {
+    const af = S.adminFiles;
+    const sortOpts = [['largest', l('بزرگ‌ترین حجم', 'Largest first')], ['newest', l('جدیدترین', 'Newest first')], ['oldest', l('قدیمی‌ترین', 'Oldest first')], ['expiring', l('نزدیک‌ترین به انقضا', 'Expiring soon')], ['smallest', l('کوچک‌ترین حجم', 'Smallest first')]];
+    return `<div class="chat-files-console"><div class="chat-files-banner"><div><h3>${e(l('فایل‌های ذخیره‌شده گفت‌وگو', 'Stored conversation files'))}</h3><p>${e(l('نمای لحظه‌ای فایل‌ها و پیام‌های صوتی روی سرور، به همراه امکان حذف تکی یا گروهی برای آزادسازی فضا.', 'Inspect attachments and voice notes on the server and purge selected or expired files cleanly.'))}</p></div><button type="button" class="button secondary small" data-chat-files-refresh${af.loading || af.busy ? ' disabled' : ''}>↻ ${e(l('بروزرسانی', 'Refresh'))}</button></div><div data-chat-files-summary>${adminSummaryMarkup()}</div><div class="chat-files-controls"><div class="chat-files-filters" data-chat-files-filters role="tablist" aria-label="${e(l('فیلتر فایل‌های گفت‌وگو', 'Filter stored chat files'))}">${adminFiltersMarkup()}</div><div class="chat-files-toolbar"><input type="search" data-chat-files-search value="${e(af.search)}" placeholder="${e(l('جست‌وجوی نام فایل یا همکار…', 'Search file or colleague…'))}" aria-label="${e(l('جست‌وجوی فایل‌های گفت‌وگو', 'Search chat files'))}"><select data-chat-files-sort aria-label="${e(l('مرتب‌سازی', 'Sort files'))}">${sortOpts.map(([val, label]) => `<option value="${val}"${af.sort === val ? ' selected' : ''}>${e(label)}</option>`).join('')}</select></div></div><div data-chat-files-body>${adminFilesBodyMarkup()}</div></div>`;
+  }
+  function syncAdminFilesUi(bodyOnly = false) {
+    document.querySelectorAll('[data-chat-admin-files]').forEach(mount => {
+      const hasBody = mount.querySelector('[data-chat-files-body]');
+      if (!hasBody) { mount.innerHTML = adminFilesShellMarkup(); applyBarWidths(mount); return; }
+      if (!bodyOnly) {
+        const sumEl = mount.querySelector('[data-chat-files-summary]');
+        const filtersEl = mount.querySelector('[data-chat-files-filters]');
+        if (sumEl) sumEl.innerHTML = adminSummaryMarkup();
+        if (filtersEl) filtersEl.innerHTML = adminFiltersMarkup();
+        const refreshBtn = mount.querySelector('[data-chat-files-refresh]');
+        if (refreshBtn) refreshBtn.disabled = !!(S.adminFiles.loading || S.adminFiles.busy);
+      }
+      const bodyEl = mount.querySelector('[data-chat-files-body]');
+      if (bodyEl) bodyEl.innerHTML = adminFilesBodyMarkup();
+      const searchEl = mount.querySelector('[data-chat-files-search]');
+      if (searchEl && document.activeElement !== searchEl && searchEl.value !== S.adminFiles.search) searchEl.value = S.adminFiles.search;
+      const sortEl = mount.querySelector('[data-chat-files-sort]');
+      if (sortEl && sortEl.value !== S.adminFiles.sort) sortEl.value = S.adminFiles.sort;
+      applyBarWidths(mount);
+    });
+    const footprint = document.querySelector('[data-chat-policy-footprint]');
+    if (footprint && S.adminFiles.data?.summary) footprint.textContent = size(S.adminFiles.data.summary.usedBytes || 0);
+  }
+  async function loadAdminFiles(showSpinner = false) {
+    if (!owner()) return;
+    const af = S.adminFiles;
+    if (af.loading) return;
+    const epoch = S.epoch; af.loading = true; if (showSpinner && !af.data) syncAdminFilesUi();
+    try {
+      const res = await A.api('/api/chat/attachments?status=all&limit=1000');
+      if (S.epoch !== epoch || !owner()) return;
+      af.data = res; af.loaded = true; af.error = '';
+      if (S.bootstrap && res.storage) S.bootstrap.storage = res.storage;
+      if ($('chatSettingsStorage') && res.storage) { $('chatSettingsStorage').innerHTML = storageContent(res.storage); applyBarWidths($('chatSettingsStorage')); }
+      updateWarning();
+    } catch (error) {
+      if (S.epoch === epoch) af.error = error.message;
+    } finally {
+      if (S.epoch === epoch) { af.loading = false; syncAdminFilesUi(); }
+    }
+  }
+  function confirmAdminPurge({title, summary, fileName = '', danger = false}) {
+    return new Promise(resolve => {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'chat-admin-confirm-dialog';
+      dialog.setAttribute('aria-labelledby', 'chatPurgeConfirmTitle');
+      dialog.innerHTML = `<div class="dialog-heading"><h2 id="chatPurgeConfirmTitle">${e(title)}</h2><button type="button" class="button secondary small" data-chat-purge-cancel aria-label="${e(l('بستن', 'Close'))}">×</button></div><div class="chat-purge-confirm-body">${fileName ? `<p class="chat-purge-filename"><bdi dir="auto">${e(fileName)}</bdi></p>` : ''}<p class="mini-note">${e(summary)}</p><p class="notice${danger ? ' warning' : ''}">${e(l('این عملیات تنها فایل ذخیره‌شده روی دیسک را حذف می‌کند؛ متن پیام‌ها و سایر اطلاعات دفتر دست‌نخورده می‌ماند.', 'Only the stored file on the server disk will be removed; message text and office records remain untouched.'))}</p></div><div class="dialog-actions"><button type="button" class="button secondary" data-chat-purge-cancel>${e(l('انصراف', 'Cancel'))}</button><button type="button" class="button danger" data-chat-purge-confirm>${e(l('تأیید و حذف فایل', 'Delete permanently'))}</button></div>`;
+      let settled = false;
+      const done = value => { if (settled) return; settled = true; dialog.close(); dialog.remove(); resolve(value); };
+      dialog.addEventListener('click', ev => {
+        if (ev.target.closest('[data-chat-purge-cancel]')) done(false);
+        else if (ev.target.closest('[data-chat-purge-confirm]')) done(true);
+      });
+      dialog.addEventListener('cancel', () => done(false));
+      dialog.addEventListener('close', () => done(false));
+      document.body.append(dialog);
+      dialog.showModal();
+      dialog.querySelector('[data-chat-purge-cancel]')?.focus();
+    });
+  }
+  async function runAdminPurge(action, payload, confirmMeta) {
+    if (!owner() || S.adminFiles.busy) return;
+    if (!await confirmAdminPurge(confirmMeta)) return;
+    const af = S.adminFiles, epoch = S.epoch; af.busy = true; af.error = ''; syncAdminFilesUi();
+    try {
+      let result;
+      if (action === 'single') result = await A.api('/api/chat/attachments/' + encodeURIComponent(payload), {method: 'DELETE'});
+      else result = await A.api('/api/chat/attachments/purge', {method: 'POST', body: payload});
+      if (S.epoch !== epoch) return;
+      if (Array.isArray(payload?.ids)) for (const id of payload.ids) af.selected.delete(id);
+      if (typeof payload === 'string') af.selected.delete(payload);
+      if (action !== 'single' && payload?.mode !== 'selected') af.selected.clear();
+      const count = result.removed || result.unlinkedOnly || 0;
+      A.toast(count ? l(`${A.n(count)} فایل حذف و ${size(result.freedBytes || 0)} فضا آزاد شد.`, `Deleted ${A.n(count)} file(s) and freed ${size(result.freedBytes || 0)}.`) : l('فایل فعالی برای پاکسازی وجود نداشت.', 'No active files required cleanup.'));
+      await loadBootstrap(true);
+    } catch (error) {
+      if (S.epoch === epoch) { af.error = error.message; A.toast(error.message); }
+    } finally {
+      if (S.epoch === epoch) { af.busy = false; await loadAdminFiles(false); }
+    }
+  }
+  A.chatSettingsCard = () => {
+    if (!owner()) return '';
+    const st = S.adminFiles.data?.settings || S.bootstrap?.settings || {};
+    const sum = S.adminFiles.data?.summary || {};
+    const enabled = typeof st.enabled === 'boolean' ? st.enabled : !!S.bootstrap?.enabled;
+    const allowedCount = Array.isArray(st.allowedUserIds) ? st.allowedUserIds.length : 0;
+    setTimeout(() => { applyBarWidths(document); loadAdminFiles(!S.adminFiles.data); }, 0);
+    return `<div class="chat-settings-tab-stack"><section class="panel"><div class="panel-header"><div><h2>${e(l('تنظیمات گفت‌وگوی کارکنان', 'Staff conversation policy'))}</h2><p>${e(l('فعال‌سازی، دسترسی کارکنان، محدودیت حجم و مدت نگهداری موقت فایل‌ها.', 'Enable chat, control staff access, and configure file limits and retention.'))}</p></div><span class="badge ${enabled ? '' : 'gray'}">${e(enabled ? l('گفت‌وگو فعال', 'Enabled') : l('گفت‌وگو غیرفعال', 'Disabled'))}</span></div><div class="panel-body"><dl class="definition-list"><div><dt>${e(l('حداکثر حجم هر ارسال', 'Per-send size limit'))}</dt><dd>${e(A.n(st.maxFileMB || S.bootstrap?.maxFileMB || 20))} ${e(l('مگابایت', 'MB'))}</dd></div><div><dt>${e(l('نگهداری خودکار فایل‌ها', 'Automatic file retention'))}</dt><dd>${e(A.n(st.retentionDays || S.bootstrap?.retentionDays || 7))} ${e(l('روز', 'days'))}</dd></div><div><dt>${e(l('همکاران مجاز', 'Allowed colleagues'))}</dt><dd>${allowedCount ? e(A.n(allowedCount) + ' ' + l('نفر + مدیر دفتر', 'staff + owner')) : e(l('تنها مدیر دفتر / تنظیم از دکمه زیر', 'Owner / click below to configure'))}</dd></div><div><dt>${e(l('فضای اشغال‌شده فعلی', 'Current file footprint'))}</dt><dd data-chat-policy-footprint>${e(size(sum.usedBytes ?? S.bootstrap?.storage?.usedBytes ?? 0))}</dd></div></dl><div class="settings-actions">${A.btn(l('تنظیمات گفت‌وگو', 'Chat settings'), 'chat-settings', '', 'primary')}</div></div></section><section class="panel chat-admin-files-panel"><div class="panel-body"><div data-chat-admin-files="tab">${S.adminFiles.data ? adminFilesShellMarkup() : `<p class="mini-note">${e(l('در حال بارگذاری فایل‌های ذخیره‌شده گفت‌وگو…', 'Loading stored conversation files…'))}</p>`}</div></div></section></div>`;
+  };
   A.actions['chat-settings'] = async () => {
     if (!owner()) return;
     const result = await A.api('/api/chat/settings'); if (!owner()) return;
-    let settings = result.settings;
+    let settings = result.settings, dirty = false, submitted = false;
     const allowed = new Set(settings.allowedUserIds || []), employees = result.employees || A.data.employees || [];
-    const html = `<div class="chat-settings"><p class="mini-note">${e(l('این بخش فقط در اختیار مدیر دفتر است. با خاموش کردن گفت‌وگو، ابزار آن از همهٔ حساب‌ها پنهان می‌شود.', 'Only the office owner can change these settings. Turning chat off hides it from every account.'))}</p><label class="check-row"><input type="checkbox" name="chatEnabled"${settings.enabled ? ' checked' : ''}><span>${e(l('فعال‌سازی گفت‌وگو برای دفتر', 'Enable office conversations'))}</span></label><div class="form-grid">${A.field('chatMaxFileMB', l('حداکثر حجم هر فایل (مگابایت)', 'Maximum size per file (MB)'), settings.maxFileMB, 'number', 'required min="1" max="100" step="1"')}<p class="chat-field-help">${e(l('برای هر فایل، جداگانه محاسبه می‌شود؛ از ۱ تا ۱۰۰ مگابایت.', 'Applies to each file individually; from 1 to 100 MB.'))}</p>${A.field('chatRetentionDays', l('نگهداری فایل‌ها (روز)', 'Keep files for (days)'), settings.retentionDays, 'number', 'required min="1" max="365" step="1"')}<p class="chat-field-help">${e(l('از ۱ تا ۳۶۵ روز. فایل‌های منقضی به ترتیب زمان حذف می‌شوند؛ متن پیام باقی می‌ماند.', 'From 1 to 365 days. Expired files are deleted oldest first; message text remains.'))}</p>${A.field('chatStoragePath', l('پوشهٔ موقت روی سرور', 'Temporary folder on the server'), settings.storagePath, 'text', 'required maxlength="500" dir="ltr" autocomplete="off"')}<p class="chat-field-help">${e(l('مسیر کامل پوشه روی رایانهٔ سرور را وارد کنید. این مسیر مربوط به رایانهٔ کارمند نیست. با تغییر پوشه، فایل‌های قبلی تا پایان مهلت از محل قبلی قابل دریافت‌اند.', 'Enter an absolute folder path on the server computer, not the employee’s computer. Existing files remain downloadable from their original location until expiry.'))}</p></div><section class="chat-settings-staff"><h3>${e(l('کارکنان مجاز به گفت‌وگو', 'Staff allowed to use chat'))}</h3><p class="mini-note">${e(l('مدیر دفتر هنگام فعال بودن گفت‌وگو همیشه دسترسی دارد.', 'The office owner always has access when chat is enabled.'))}</p><label class="chat-settings-search"><input type="search" data-chat-settings-search placeholder="${e(l('جست‌وجو در کارکنان…', 'Search staff…'))}"></label><div class="chat-settings-person-list">${employees.filter(p => p.active !== false).map(p => `<label class="check-row" data-chat-settings-person="${e([p.name, p.englishName].join(' ').toLocaleLowerCase())}"><input type="checkbox" name="chatAllowedUserIds" value="${e(p.id)}"${allowed.has(p.id) || p.role === 'OWNER' ? ' checked' : ''}${p.role === 'OWNER' ? ' disabled' : ''}><span>${e(personName(p))}${p.role === 'OWNER' ? ' · ' + e(l('مدیر دفتر', 'Office owner')) : ''}</span></label>`).join('')}</div></section><section class="chat-settings-storage"><h3>${e(l('فضای ذخیره‌سازی سرور', 'Server storage'))}</h3><div id="chatSettingsStorage">${storageContent(result.storage)}</div></section><p class="notice">${e(l('پیوست‌های گفت‌وگو موقت هستند. اسناد مهم پروژه را در بخش اسناد پروژه ثبت کنید. دسترسی میکروفون در شبکه به HTTPS نیاز دارد.', 'Chat attachments are temporary. Store important project records in Project Documents. Microphone access over the network requires HTTPS.'))}</p></div>`;
-    const save = async (_fd, form) => {
+    const html = `<div class="chat-settings"><p class="mini-note">${e(l('این بخش فقط در اختیار مدیر دفتر است. با خاموش کردن گفت‌وگو، ابزار آن از همهٔ حساب‌ها پنهان می‌شود.', 'Only the office owner can change these settings. Turning chat off hides it from every account.'))}</p><label class="check-row"><input type="checkbox" name="chatEnabled"${settings.enabled ? ' checked' : ''}><span>${e(l('فعال‌سازی گفت‌وگو برای دفتر', 'Enable office conversations'))}</span></label><div class="form-grid">${A.field('chatMaxFileMB', l('حداکثر حجم هر فایل (مگابایت)', 'Maximum size per file (MB)'), settings.maxFileMB, 'number', 'required min="1" max="100" step="1"')}<p class="chat-field-help">${e(l('برای هر فایل، جداگانه محاسبه می‌شود؛ از ۱ تا ۱۰۰ مگابایت.', 'Applies to each file individually; from 1 to 100 MB.'))}</p>${A.field('chatRetentionDays', l('نگهداری فایل‌ها (روز)', 'Keep files for (days)'), settings.retentionDays, 'number', 'required min="1" max="365" step="1"')}<p class="chat-field-help">${e(l('از ۱ تا ۳۶۵ روز. فایل‌های منقضی به ترتیب زمان حذف می‌شوند؛ متن پیام باقی می‌ماند.', 'From 1 to 365 days. Expired files are deleted oldest first; message text remains.'))}</p>${A.field('chatStoragePath', l('پوشهٔ موقت روی سرور', 'Temporary folder on the server'), settings.storagePath, 'text', 'required maxlength="500" dir="ltr" autocomplete="off"')}<p class="chat-field-help">${e(l('مسیر کامل پوشه روی رایانهٔ سرور را وارد کنید. این مسیر مربوط به رایانهٔ کارمند نیست. با تغییر پوشه، فایل‌های قبلی تا پایان مهلت از محل قبلی قابل دریافت‌اند.', 'Enter an absolute folder path on the server computer, not the employee’s computer. Existing files remain downloadable from their original location until expiry.'))}</p></div><section class="chat-settings-staff"><h3>${e(l('کارکنان مجاز به گفت‌وگو', 'Staff allowed to use chat'))}</h3><p class="mini-note">${e(l('مدیر دفتر هنگام فعال بودن گفت‌وگو همیشه دسترسی دارد.', 'The office owner always has access when chat is enabled.'))}</p><label class="chat-settings-search"><input type="search" data-chat-settings-search placeholder="${e(l('جست‌وجو در کارکنان…', 'Search staff…'))}"></label><div class="chat-settings-person-list">${employees.filter(p => p.active !== false).map(p => `<label class="check-row" data-chat-settings-person="${e([p.name, p.englishName].join(' ').toLocaleLowerCase())}"><input type="checkbox" name="chatAllowedUserIds" value="${e(p.id)}"${allowed.has(p.id) || p.role === 'OWNER' ? ' checked' : ''}${p.role === 'OWNER' ? ' disabled' : ''}><span>${e(personName(p))}${p.role === 'OWNER' ? ' · ' + e(l('مدیر دفتر', 'Office owner')) : ''}</span></label>`).join('')}</div></section><section class="chat-settings-storage"><h3>${e(l('فضای ذخیره‌سازی سرور', 'Server storage'))}</h3><div id="chatSettingsStorage">${storageContent(result.storage)}</div></section><section class="chat-settings-files"><div data-chat-admin-files="modal">${S.adminFiles.data ? adminFilesShellMarkup() : `<p class="mini-note">${e(l('در حال بارگذاری فایل‌های ذخیره‌شده…', 'Loading stored files…'))}</p>`}</div></section><p class="notice">${e(l('پیوست‌های گفت‌وگو موقت هستند. اسناد مهم پروژه را در بخش اسناد پروژه ثبت کنید. دسترسی میکروفون در شبکه به HTTPS نیاز دارد.', 'Chat attachments are temporary. Store important project records in Project Documents. Microphone access over the network requires HTTPS.'))}</p></div>`;
+    const save = async (_fd, form, isSubmit = false) => {
+      if (isSubmit) submitted = true;
       const payload = {version: settings.version, enabled: form.elements.chatEnabled.checked, allowedUserIds: [...form.querySelectorAll('[name="chatAllowedUserIds"]:checked')].map(input => input.value), maxFileMB: Number(asciiDigits(form.elements.chatMaxFileMB.value)), retentionDays: Number(asciiDigits(form.elements.chatRetentionDays.value)), storagePath: form.elements.chatStoragePath.value.trim()};
-      const saved = await A.api('/api/chat/settings', {method: 'PATCH', body: payload}); settings = saved.settings || saved;
-      if ($('chatSettingsStorage')) $('chatSettingsStorage').innerHTML = storageContent(saved.storage);
+      const saved = await A.api('/api/chat/settings', {method: 'PATCH', body: payload}); settings = saved.settings || saved; dirty = true;
+      if ($('chatSettingsStorage')) { $('chatSettingsStorage').innerHTML = storageContent(saved.storage); applyBarWidths($('chatSettingsStorage')); }
       await loadBootstrap(true);
+      await loadAdminFiles(true);
     };
-    A.openDialog(l('تنظیمات گفت‌وگو', 'Conversation settings'), html, save, {wide: true, apply: save, applyReload: false});
+    A.openDialog(l('تنظیمات گفت‌وگو', 'Conversation settings'), html, (fd, form) => save(fd, form, true), {wide: true, apply: (fd, form) => save(fd, form, false), applyReload: false});
+    $('editor')?.addEventListener('close', () => { if (dirty && !submitted) A.render(); }, {once: true});
+    applyBarWidths($('editor'));
+    loadAdminFiles(true);
   };
+  function applyDraftStyle(target) {
+    if (!target?.matches?.('[data-chat-style]') || !S.peerId) return;
+    const key = target.dataset.chatStyle, value = target.value;
+    if (key === 'fontFamily' && Object.hasOwn(fonts, value)) draft().style.fontFamily = value;
+    if (key === 'fontSize' && Number(value) >= 10 && Number(value) <= 24) draft().style.fontSize = Number(value);
+    if (key === 'color' && /^#[a-f\d]{6}$/i.test(value)) draft().style.color = value;
+    styleMessages();
+  }
   document.addEventListener('input', event => {
     if (event.target.id === 'chatText') { draft().text = event.target.value; draft().clientId = ''; }
     if (event.target.matches('[data-chat-edit-style]')) styleEditor();
     if (event.target.id === 'chatPeopleSearch') { S.search = event.target.value; renderPeople(); }
+    if (event.target.matches('[data-chat-files-search]')) { S.adminFiles.search = event.target.value; syncAdminFilesUi(true); }
     if (event.target.matches('[data-chat-settings-search]')) {
       const query = event.target.value.trim().toLocaleLowerCase();
       $('editor')?.querySelectorAll('[data-chat-settings-person]').forEach(node => { node.hidden = !!query && !node.dataset.chatSettingsPerson.includes(query); });
     }
-    if (event.target.matches('[data-chat-style]') && S.peerId) {
-      const key = event.target.dataset.chatStyle, value = event.target.value;
-      if (key === 'fontFamily' && Object.hasOwn(fonts, value)) draft().style.fontFamily = value;
-      if (key === 'fontSize' && Number(value) >= 10 && Number(value) <= 24) draft().style.fontSize = Number(value);
-      if (key === 'color' && /^#[a-f\d]{6}$/i.test(value)) draft().style.color = value;
-      styleMessages();
-    }
+    applyDraftStyle(event.target);
   });
   document.addEventListener('change', async event => {
+    applyDraftStyle(event.target);
+    if (event.target.matches('[data-chat-files-sort]')) { S.adminFiles.sort = event.target.value; syncAdminFilesUi(true); }
+    if (event.target.matches('[data-chat-files-select-all]')) {
+      const rows = filteredAdminFiles().filter(isDeletableFile);
+      if (event.target.checked) for (const r of rows) S.adminFiles.selected.add(r.id);
+      else for (const r of rows) S.adminFiles.selected.delete(r.id);
+      syncAdminFilesUi(true);
+    }
+    if (event.target.matches('[data-chat-file-select]')) {
+      const id = event.target.dataset.chatFileSelect;
+      if (event.target.checked) S.adminFiles.selected.add(id); else S.adminFiles.selected.delete(id);
+      syncAdminFilesUi(true);
+    }
     if (event.target.matches('[data-chat-edit-style]')) styleEditor();
     if (event.target.id === 'chatPeopleSort') { S.sort = event.target.value; renderPeople(); }
     if (event.target.id === 'chatOnlineOnly') { S.onlineOnly = event.target.checked; renderPeople(); }
     if (event.target.id === 'chatStatus') { try { await presence(event.target.value); await loadBootstrap(true); } catch (error) { showError(error.message); } }
     if (event.target.id === 'chatFileInput') {
       const files = [...event.target.files]; event.target.value = '';
-      try { for (const file of files) await uploadFile(file); } catch (error) { showError(error.message); }
+      try { for (const file of files) await uploadFile(file); } catch (error) { showError(error.message, 'upload', true); }
     }
   });
   document.addEventListener('click', async event => {
+    const adminFilter = event.target.closest('[data-chat-files-filter]');
+    if (adminFilter && owner()) { S.adminFiles.filter = adminFilter.dataset.chatFilesFilter; syncAdminFilesUi(); return; }
+    if (event.target.closest('[data-chat-files-refresh]') && owner()) { await loadAdminFiles(true); return; }
+    const deleteOne = event.target.closest('[data-chat-files-delete-one]');
+    if (deleteOne && owner()) {
+      const row = S.adminFiles.data?.attachments?.find(r => r.id === deleteOne.dataset.chatFilesDeleteOne);
+      if (!row || !isDeletableFile(row)) return;
+      await runAdminPurge('single', row.id, {
+        title: l('حذف فایل گفت‌وگو', 'Delete chat file'),
+        fileName: row.name,
+        summary: l(`حجم ${size(row.size)} بین ${adminPersonName(row, 'sender')} و ${adminPersonName(row, 'recipient')} حذف و فضا آزاد می‌شود.`, `Remove ${size(row.size)} exchanged between ${adminPersonName(row, 'sender')} and ${adminPersonName(row, 'recipient')}.`)
+      });
+      return;
+    }
+    if (event.target.closest('[data-chat-files-delete-selected]') && owner()) {
+      const rows = filteredAdminFiles().filter(r => isDeletableFile(r) && S.adminFiles.selected.has(r.id));
+      if (!rows.length) return;
+      const bytes = rows.reduce((n, r) => n + (r.size || 0), 0);
+      await runAdminPurge('selected', {mode: 'selected', ids: rows.map(r => r.id)}, {
+        title: l('حذف فایل‌های انتخاب‌شده', 'Delete selected chat files'),
+        summary: l(`${A.n(rows.length)} فایل انتخاب‌شده به حجم مجموع ${size(bytes)} برای همیشه از سرور حذف می‌شوند.`, `${A.n(rows.length)} selected file(s) totaling ${size(bytes)} will be permanently deleted from the server.`)
+      });
+      return;
+    }
+    if (event.target.closest('[data-chat-files-purge-expired]') && owner()) {
+      const sum = S.adminFiles.data?.summary || {};
+      await runAdminPurge('expired', {mode: 'expired'}, {
+        title: l('پاکسازی فایل‌های منقضی‌شده', 'Purge expired files'),
+        summary: l(`همهٔ فایل‌های منقضی یا رهاشده (${size(sum.reclaimableBytes || 0)}) از پوشهٔ سرور حذف می‌شوند.`, `All expired or pending-unlink files (${size(sum.reclaimableBytes || 0)}) will be purged from disk.`)
+      });
+      return;
+    }
+    if (event.target.closest('[data-chat-files-purge-all]') && owner()) {
+      const sum = S.adminFiles.data?.summary || {};
+      await runAdminPurge('all', {mode: 'all'}, {
+        title: l('حذف همهٔ فایل‌های گفت‌وگو', 'Purge ALL conversation files'),
+        danger: true,
+        summary: l(`همهٔ ${A.n(sum.deletableCount || 0)} فایل ذخیره‌شده روی سرور (${size(sum.usedBytes || 0)}) از جمله فایل‌های فعال پاک می‌شوند.`, `All ${A.n(sum.deletableCount || 0)} stored files (${size(sum.usedBytes || 0)}), including active attachments, will be deleted.`)
+      });
+      return;
+    }
     const edit = event.target.closest('[data-chat-edit]'); if (edit) { editMessage(edit.dataset.chatEdit); return; }
     const removeMessage = event.target.closest('[data-chat-delete]'); if (removeMessage) { await deleteMessage(removeMessage.dataset.chatDelete); return; }
     const peer = event.target.closest('[data-chat-peer]'); if (peer) { await openPeer(peer.dataset.chatPeer); return; }
@@ -514,7 +804,10 @@
     }
     const remove = event.target.closest('[data-chat-remove-file]'); if (remove && !S.sending && !S.uploading) { draft().attachments = draft().attachments.filter(file => file.id !== remove.dataset.chatRemoveFile); draft().clientId = ''; renderPending(); }
   });
-  document.addEventListener('keydown', event => { if (event.target.id === 'chatText' && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); sendMessage(); } });
+  document.addEventListener('keydown', event => {
+    if ((event.target.matches?.('[data-chat-files-search]') || event.target.matches?.('[data-chat-settings-search]')) && event.key === 'Enter') { event.preventDefault(); return; }
+    if (event.target.id === 'chatText' && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); sendMessage(); }
+  });
   for (const event of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(event, () => { S.lastActivity = Date.now(); }, {passive: true});
   document.addEventListener('visibilitychange', () => { if (!document.hidden && available()) { presence().catch(() => {}); loadBootstrap(true); markRead(); } });
   window.addEventListener('focus', () => { if (available()) { markRead(); showNotifications(); } });

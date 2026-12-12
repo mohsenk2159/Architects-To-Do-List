@@ -9,6 +9,12 @@ const path = require("node:path");
 const readline = require("node:readline");
 const { createTarGz } = require("./tar.cjs");
 
+const DEFAULT_GITHUB_REPO = "mohsenk2159/Architects-To-Do-List";
+const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const TAG_PATTERN = /^[A-Za-z0-9._-]+$/;
+const ASSET_RUN_PATTERN = /^(Architects-To-Do-List-Setup-[A-Za-z0-9._-]+\.run)$/;
+const MAX_UPGRADE_BYTES = 300 * 1024 * 1024;
+
 const LOGIN_PATTERN = /^[a-zA-Z0-9._-]{3,100}$/;
 const PASSWORD_PATTERN = /^[\x21-\x7e]{10,256}$/;
 
@@ -205,8 +211,8 @@ async function runMenu(ctx) {
       console.log("  [5] View reachable URLs, SSH tunnel & recent logs");
       console.log("  [6] Create backup snapshot & view storage info");
       console.log("  [7] Firewall (UFW) & Nginx HTTPS config snippets");
-      console.log("  [8] Uninstall application ONLY (preserve office data)");
-      console.log("  [9] COMPLETE PURGE (remove app + database + all files)");
+      console.log("  [8] Upgrade from GitHub (preserve office data & settings)");
+      console.log("  [9] Uninstall application (preserve data) / COMPLETE PURGE");
       console.log("  [0] Exit");
       console.log("------------------------------------------------------------------------");
 
@@ -235,17 +241,22 @@ async function runMenu(ctx) {
         } else if (choice === "7") {
           showNetworkRecipes(ctx);
         } else if (choice === "8") {
-          const ok = (await askLine(`Uninstall app from ${ctx.installDir} while keeping ${ctx.state.dataDir}? [y/N]: `)).toLowerCase();
-          if (ok === "y" || ok === "yes") {
-            loopRl.close();
-            await ctx.h.performUninstall(ctx.installDir, [], { skipPrompt: true });
-            return;
-          }
+          await upgradeFromGitHub(ctx, askLine);
         } else if (choice === "9") {
-          const purged = await performPurgeAll(ctx, askLine, false, false);
-          if (purged) {
-            loopRl.close();
-            return;
+          const removeMode = await askLine("  [1] Uninstall app ONLY (keep database/files)   [2] COMPLETE PURGE (delete ALL data)   [Enter] Cancel: ");
+          if (removeMode === "1") {
+            const ok = (await askLine(`Uninstall app from ${ctx.installDir} while keeping ${ctx.state.dataDir}? [y/N]: `)).toLowerCase();
+            if (ok === "y" || ok === "yes") {
+              loopRl.close();
+              await ctx.h.performUninstall(ctx.installDir, [], { skipPrompt: true });
+              return;
+            }
+          } else if (removeMode === "2") {
+            const purged = await performPurgeAll(ctx, askLine, false, false);
+            if (purged) {
+              loopRl.close();
+              return;
+            }
           }
         }
       } catch (err) {
@@ -622,6 +633,253 @@ function showNetworkRecipes(ctx) {
   console.log("}");
 }
 
+function parseSha256SumsForRun(text) {
+  for (const line of String(text || "").split(/\r?\n/)) {
+    const match = /^\s*([a-f0-9]{64})\s+\*?([^\s/\\]+)\s*$/i.exec(line);
+    if (match && ASSET_RUN_PATTERN.test(match[2])) {
+      return { sha256: match[1].toLowerCase(), assetName: match[2] };
+    }
+  }
+  return null;
+}
+
+function validateDownloadUrl(rawUrl, allowLocalHttp) {
+  const parsed = new URL(rawUrl);
+  const okProto = parsed.protocol === "https:" || (allowLocalHttp && parsed.protocol === "http:" && ["127.0.0.1", "localhost"].includes(parsed.hostname));
+  assert.ok(okProto, `Refusing insecure release URL: ${parsed.protocol}//${parsed.hostname}`);
+  return parsed.toString();
+}
+
+async function fetchReleaseText(url, allowLocalHttp, headers = {}) {
+  const res = await fetch(validateDownloadUrl(url, allowLocalHttp), {
+    headers: { "user-agent": "archoffice-atd-updater/1.0", ...headers },
+    signal: AbortSignal.timeout(20000)
+  });
+  validateDownloadUrl(res.url || url, allowLocalHttp);
+  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+  return res.text();
+}
+
+async function resolveLatestGitHubRelease(repo) {
+  const overrideBase = String(process.env.ARCHOFFICE_RELEASE_BASE_URL || "").trim().replace(/\/+$/, "");
+  if (overrideBase) {
+    const allowLocal = true;
+    const sumsText = await fetchReleaseText(`${overrideBase}/SHA256SUMS.txt`, allowLocal);
+    const parsed = parseSha256SumsForRun(sumsText);
+    assert.ok(parsed, "No Linux .run installer checksum entry found in SHA256SUMS.txt.");
+    let manifest = null;
+    try {
+      manifest = JSON.parse(await fetchReleaseText(`${overrideBase}/release-manifest.json`, allowLocal));
+    } catch {}
+    return {
+      tag: manifest?.version ? `v${manifest.version}` : "custom-source",
+      assetName: parsed.assetName,
+      sha256: parsed.sha256,
+      downloadUrl: `${overrideBase}/${encodeURIComponent(parsed.assetName)}`,
+      manifest,
+      allowLocal
+    };
+  }
+
+  assert.ok(REPO_PATTERN.test(repo), `Invalid GitHub repository slug: ${repo}`);
+  let tag = "", apiData = null;
+
+  try {
+    const redirectRes = await fetch(`https://github.com/${repo}/releases/latest`, {
+      method: "GET",
+      redirect: "manual",
+      headers: { "user-agent": "archoffice-atd-updater/1.0" },
+      signal: AbortSignal.timeout(15000)
+    });
+    const loc = redirectRes.headers.get("location") || "";
+    const tagMatch = /\/releases\/tag\/([^/?#]+)$/.exec(loc);
+    if (tagMatch) tag = decodeURIComponent(tagMatch[1]);
+    await redirectRes.body?.cancel?.().catch(() => {});
+  } catch {}
+
+  if (!tag) {
+    const jsonText = await fetchReleaseText(`https://api.github.com/repos/${repo}/releases/latest`, false, { accept: "application/vnd.github+json" });
+    apiData = JSON.parse(jsonText);
+    tag = String(apiData?.tag_name || "");
+  }
+  assert.ok(TAG_PATTERN.test(tag), "Could not resolve latest release tag from GitHub.");
+
+  const baseDownload = `https://github.com/${repo}/releases/download/${encodeURIComponent(tag)}`;
+  const sumsText = await fetchReleaseText(`${baseDownload}/SHA256SUMS.txt`, false);
+  const parsed = parseSha256SumsForRun(sumsText);
+  assert.ok(parsed, `Release ${tag} does not include a Linux x64 .run installer checksum in SHA256SUMS.txt.`);
+
+  let manifest = null;
+  try {
+    manifest = JSON.parse(await fetchReleaseText(`${baseDownload}/release-manifest.json`, false));
+  } catch {}
+
+  const apiAsset = Array.isArray(apiData?.assets) ? apiData.assets.find(a => a?.name === parsed.assetName) : null;
+  return {
+    tag,
+    assetName: parsed.assetName,
+    sha256: parsed.sha256,
+    downloadUrl: apiAsset?.browser_download_url || `${baseDownload}/${encodeURIComponent(parsed.assetName)}`,
+    size: Number(apiAsset?.size) || null,
+    manifest,
+    allowLocal: false
+  };
+}
+
+async function downloadVerifiedInstaller(url, destFile, expectedSha256, allowLocal) {
+  const res = await fetch(validateDownloadUrl(url, allowLocal), {
+    headers: { "user-agent": "archoffice-atd-updater/1.0" },
+    signal: AbortSignal.timeout(180000)
+  });
+  validateDownloadUrl(res.url || url, allowLocal);
+  if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status}).`);
+  const declared = Number(res.headers.get("content-length")) || 0;
+  assert.ok(declared <= MAX_UPGRADE_BYTES, "Remote package exceeds safe size limit.");
+
+  const hasher = crypto.createHash("sha256");
+  const fd = fs.openSync(destFile, "wx", 0o600);
+  let received = 0, lastReport = 0;
+  try {
+    const reader = res.body.getReader();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const chunk = Buffer.from(value);
+      received += chunk.length;
+      assert.ok(received <= MAX_UPGRADE_BYTES, "Downloaded package exceeds safe size limit.");
+      hasher.update(chunk);
+      fs.writeSync(fd, chunk);
+      const nowMs = Date.now();
+      if (process.stdout.isTTY && nowMs - lastReport >= 300) {
+        lastReport = nowMs;
+        const pct = declared > 0 ? ` (${Math.min(100, Math.round((received / declared) * 100))}%)` : "";
+        process.stdout.write(`\r  Downloading: ${formatBytes(received)}${declared > 0 ? ` / ${formatBytes(declared)}` : ""}${pct}   `);
+      }
+    }
+  } finally {
+    fs.closeSync(fd);
+    if (process.stdout.isTTY) process.stdout.write("\n");
+  }
+  const actualSha = hasher.digest("hex");
+  assert.equal(actualSha, expectedSha256, `SHA-256 verification failed! Expected ${expectedSha256}, got ${actualSha}`);
+  fs.chmodSync(destFile, 0o700);
+  return { bytes: received, sha256: actualSha };
+}
+
+function createPreUpgradeSnapshotQuiet(ctx) {
+  const { state, settings, h } = ctx;
+  if (!fs.existsSync(path.join(state.dataDir, "office.db"))) return null;
+  const entries = createBackupArchiveList(state.dataDir);
+  if (!entries.length) return null;
+  const tarGz = createTarGz(entries);
+  const backupsDir = path.join(state.dataDir, "backups");
+  fs.mkdirSync(backupsDir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const outFile = path.join(backupsDir, `pre-upgrade-${ctx.pointer.releaseId}-${stamp}.tar.gz`);
+  h.atomicWrite(outFile, tarGz, 0o600);
+  ensureDataOwnership(state, settings, h);
+  return outFile;
+}
+
+function reloadContextFromDisk(ctx) {
+  const statePath = path.join(ctx.installDir, "install-state.json");
+  const curPath = path.join(ctx.installDir, "current.json");
+  const setPath = path.join(ctx.installDir, "linux-settings.json");
+  ctx.state = JSON.parse(fs.readFileSync(statePath, "utf8"));
+  ctx.pointer = JSON.parse(fs.readFileSync(curPath, "utf8"));
+  ctx.releaseDir = path.join(ctx.installDir, ctx.pointer.relativePath);
+  if (fs.existsSync(setPath)) ctx.settings = JSON.parse(fs.readFileSync(setPath, "utf8"));
+}
+
+async function upgradeFromGitHub(ctx, ask, options = {}) {
+  const { installDir, state, settings, pointer, h } = ctx;
+  ensureRootIfSystemd(state);
+  const repo = options.repo || process.env.ARCHOFFICE_GITHUB_REPO || DEFAULT_GITHUB_REPO;
+
+  console.log("");
+  console.log(`Checking GitHub for updates (${repo})...`);
+  const rel = await resolveLatestGitHubRelease(repo);
+  const sameRelease = Boolean(rel.manifest?.releaseId && rel.manifest.releaseId === pointer.releaseId);
+
+  console.log(`  Installed version : v${pointer.version} (release ${pointer.releaseId})`);
+  console.log(`  GitHub latest tag : ${rel.tag}`);
+  console.log(`  Package           : ${rel.assetName}${rel.size ? ` (${formatBytes(rel.size)})` : ""}`);
+  console.log(`  Expected SHA-256  : ${rel.sha256}`);
+  if (rel.manifest?.releaseId) {
+    console.log(`  Remote release ID : ${rel.manifest.releaseId}${sameRelease ? "  [ALREADY INSTALLED]" : ""}`);
+  }
+
+  if (!options.yes) {
+    if (sameRelease) {
+      const repair = (await ask("\nThis exact release is already installed. Reinstall/verify files anyway? [y/N]: ")).toLowerCase();
+      if (repair !== "y" && repair !== "yes") {
+        console.log("Upgrade skipped; already up to date.");
+        return { updated: false, alreadyUpToDate: true, tag: rel.tag };
+      }
+    } else {
+      const proceed = (await ask("\nDownload & install update now (office database, files & settings stay intact)? [Y/n]: ")).toLowerCase();
+      if (proceed === "n" || proceed === "no") {
+        console.log("Upgrade cancelled.");
+        return { updated: false, cancelled: true, tag: rel.tag };
+      }
+    }
+  }
+
+  const wasActive = isServiceActive(installDir, state, h).running;
+  const tmpDir = fs.mkdtempSync("/tmp/archoffice-upgrade-");
+  fs.chmodSync(tmpDir, 0o700);
+  try {
+    const tmpRun = path.join(tmpDir, rel.assetName);
+    console.log("Downloading verified Linux installer...");
+    await downloadVerifiedInstaller(rel.downloadUrl, tmpRun, rel.sha256, rel.allowLocal);
+    console.log("SHA-256 checksum verified.");
+
+    if (wasActive) {
+      console.log("Stopping server safely before upgrading...");
+      await h.stopRunningInstance(installDir, state.dataDir, settings);
+      await waitForWriterUnlock(state.dataDir);
+    }
+
+    const snapFile = createPreUpgradeSnapshotQuiet(ctx);
+    if (snapFile) console.log(`Pre-upgrade safety backup saved: ${snapFile}`);
+
+    console.log("Installing update cleanly (preserving data & settings)...");
+    const installArgs = [
+      tmpRun,
+      "--silent",
+      "--install-dir", installDir,
+      "--data-dir", state.dataDir,
+      "--port", String(settings.port),
+      "--bind", settings.bind,
+      ...(settings.publicOrigins?.length ? ["--public-origins", settings.publicOrigins.join(",")] : []),
+      ...(settings.trustProxy ? ["--trust-proxy"] : []),
+      ...(settings.serviceUser ? ["--user", settings.serviceUser] : []),
+      ...(state.useSystemd ? [] : ["--no-service"]),
+      ...(state.symlinkPath ? [] : ["--no-symlink"])
+    ];
+    const runRes = cp.spawnSync("sh", installArgs, { encoding: "utf8", stdio: "pipe" });
+    if (runRes.status !== 0) {
+      if (wasActive) {
+        try { await startService(ctx); } catch {}
+      }
+      throw new Error(`Installer upgrade failed (exit ${runRes.status}): ${runRes.stderr || runRes.stdout}`);
+    }
+
+    reloadContextFromDisk(ctx);
+    if (!ctx.state.useSystemd && wasActive && !isServiceActive(ctx.installDir, ctx.state, ctx.h).running) {
+      await startService(ctx);
+    }
+    console.log("");
+    console.log("------------------------------------------------------------------------");
+    console.log(`Upgrade completed successfully! Now running v${ctx.pointer.version} (${ctx.pointer.releaseId})`);
+    console.log("Tip: If you updated console tools, exit [0] and run `sudo atd` to load new menu code.");
+    console.log("------------------------------------------------------------------------");
+    return { updated: true, releaseId: ctx.pointer.releaseId, version: ctx.pointer.version, tag: rel.tag };
+  } finally {
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+  }
+}
+
 async function performPurgeAll(ctx, ask, forceConfirm = false, silent = false) {
   const { installDir, state, settings, h } = ctx;
   ensureRootIfSystemd(state);
@@ -659,6 +917,19 @@ async function performPurgeAll(ctx, ask, forceConfirm = false, silent = false) {
 async function runCliAction(ctx, sub, extra) {
   if (sub === "menu") return runMenu(ctx);
   if (sub === "backup") return createSnapshotBackup(ctx);
+  if (sub === "upgrade") {
+    const yes = extra.includes("--yes") || extra.includes("-y");
+    const rIdx = extra.indexOf("--repo");
+    const repoArg = rIdx >= 0 ? extra[rIdx + 1] : undefined;
+    if (rIdx >= 0) assert.ok(REPO_PATTERN.test(repoArg || ""), "Usage: atd upgrade [--yes] [--repo owner/name]");
+    const rl = yes ? null : readline.createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      await upgradeFromGitHub(ctx, p => ctx.h.askQuestion(rl, p), { yes, ...(repoArg ? { repo: repoArg } : {}) });
+    } finally {
+      if (rl) rl.close();
+    }
+    return;
+  }
   if (sub === "set-port") {
     const portVal = Number(extra[0]);
     assert.ok(Number.isInteger(portVal) && portVal >= 1024 && portVal <= 65535, "Usage: atd set-port <1024-65535> [--bind loopback|lan]");

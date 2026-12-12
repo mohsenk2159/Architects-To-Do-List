@@ -3,6 +3,7 @@ window.AO={data:{},user:null,csrf:'',views:{},actions:{},state:{lang:localStorag
 (()=>{
 const A=window.AO,$=id=>document.getElementById(id);
 A.l=(fa,en)=>A.state.lang==='fa'?fa:en;
+A.uuid=()=>{if(typeof crypto?.randomUUID==='function')return crypto.randomUUID();const b=new Uint8Array(16);if(typeof crypto?.getRandomValues==='function')crypto.getRandomValues(b);else for(let i=0;i<16;i++)b[i]=Math.floor(Math.random()*256);b[6]=(b[6]&0x0f)|0x40;b[8]=(b[8]&0x3f)|0x80;const hex=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;};
 A.esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 A.n=v=>new Intl.NumberFormat(A.state.lang==='fa'?'fa-IR':'en-GB',{maximumFractionDigits:2}).format(Number(v)||0);
 A.money=(v,c='IRR')=>{const [int,frac]=String(v||'0').split('.');try{return new Intl.NumberFormat(A.state.lang==='fa'?'fa-IR':'en-GB').format(BigInt(int))+(frac?'.'+frac:'')+' '+A.esc(c);}catch{return A.esc(v)+' '+A.esc(c);}};

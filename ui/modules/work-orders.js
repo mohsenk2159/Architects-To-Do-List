@@ -37,7 +37,7 @@
     if (compose && S.compose && compose.dataset.userId === A.user?.id) {
       const next = {title: $('workOrderTitle')?.value || '', assigneeIds: [...compose.querySelectorAll('[name="workOrderAssignees"]:checked')].map(node => node.value), items: [...compose.querySelectorAll('[data-workorder-compose-item]')].map(node => node.value)};
       const signature = JSON.stringify(next);
-      if (S.compose.signature !== undefined && signature !== S.compose.signature) S.compose.clientId = crypto.randomUUID();
+      if (S.compose.signature !== undefined && signature !== S.compose.signature) S.compose.clientId = A.uuid();
       Object.assign(S.compose, next, {signature});
     }
   }
@@ -224,7 +224,7 @@
   async function composeOrder() {
     if (!owner()) return;
     captureDraft(); await loadBootstrap(true); if (!owner()) return;
-    S.compose ||= {title: '', assigneeIds: [], items: ['', '', ''], clientId: crypto.randomUUID()};
+    S.compose ||= {title: '', assigneeIds: [], items: ['', '', ''], clientId: A.uuid()};
     const epoch = S.epoch, who = A.user.id, people = S.bootstrap?.employees || [];
     const html = `<div id="workOrderComposer" class="work-order-composer" data-user-id="${e(who)}"><p class="mini-note">${e(l('این چک‌لیست با نام شرکت ارسال می‌شود. برای هر کارمند، گزارش مستقلی ثبت خواهد شد.', 'This checklist is sent on behalf of the company. Each employee submits a separate report.'))}</p><label class="work-order-field"><span>${e(l('عنوان دستور کار', 'Work order title'))}</span><input id="workOrderTitle" name="workOrderTitle" value="${e(S.compose.title)}" maxlength="160" required></label><fieldset><legend>${e(l('گیرندگان', 'Recipients'))}</legend><label class="work-order-field"><span>${e(l('جست‌وجوی کارکنان', 'Search staff'))}</span><input type="search" id="workOrderPeopleSearch" placeholder="${e(l('نام، نام خانوادگی یا عنوان…', 'Name, surname or job title…'))}"></label><div class="work-order-recipients">${people.map(person => `<label data-workorder-person="${e([person.name, person.englishName, person.title].join(' ').toLocaleLowerCase())}"><input type="checkbox" name="workOrderAssignees" value="${e(person.id)}"${S.compose.assigneeIds.includes(person.id) ? ' checked' : ''}><span><strong>${e(personName(person))}</strong><small>${e(person.title || '')}</small></span></label>`).join('') || `<p class="mini-note">${e(l('کارمند فعال با حساب ورود موجود نیست. ابتدا از بخش کارکنان، حساب بسازید.', 'There are no active staff sign-in accounts. Create one on Office staff first.'))}</p>`}</div><small class="mini-note">${e(l('یک یا چند کارمند را انتخاب کنید.', 'Select one or more employees.'))}</small></fieldset><div class="work-order-compose-heading"><h3>${e(l('چک‌لیست کارها', 'Task checklist'))}</h3><button type="button" class="button secondary small" data-workorder-add-item>+ ${e(l('افزودن وظیفه', 'Add task'))}</button></div><div id="workOrderComposeItems"></div><p class="mini-note">${e(l('حداکثر ۵۰ مورد؛ هر مورد تا ۱۰۰۰ نویسه.', 'Up to 50 items; 1,000 characters per item.'))}</p></div>`;
     A.openDialog(l('ارسال دستور کار شرکت', 'Send company work order'), html, async () => {
@@ -268,8 +268,8 @@
       const order = selected(), index = Number(removeEditItem.dataset.workorderEditRemove);
       if (canManageOrder(order) && S.editDraft?.id === order.id && !order.reports?.length) { captureEditDraft(); if (S.editDraft.items.length > 1 && Number.isInteger(index)) { S.editDraft.items.splice(index, 1); editChecklistRows(order); } }
     }
-    if (event.target.closest('[data-workorder-add-item]') && S.compose) { captureDraft(); if (S.compose.items.length < 50) { S.compose.items.push(''); S.compose.clientId = crypto.randomUUID(); composeRows(); document.querySelector('[data-workorder-compose-item]:last-of-type')?.focus(); } }
-    const remove = event.target.closest('[data-workorder-remove-item]'); if (remove && S.compose && S.compose.items.length > 1) { captureDraft(); S.compose.items.splice(Number(remove.dataset.workorderRemoveItem), 1); S.compose.clientId = crypto.randomUUID(); composeRows(); }
+    if (event.target.closest('[data-workorder-add-item]') && S.compose) { captureDraft(); if (S.compose.items.length < 50) { S.compose.items.push(''); S.compose.clientId = A.uuid(); composeRows(); document.querySelector('[data-workorder-compose-item]:last-of-type')?.focus(); } }
+    const remove = event.target.closest('[data-workorder-remove-item]'); if (remove && S.compose && S.compose.items.length > 1) { captureDraft(); S.compose.items.splice(Number(remove.dataset.workorderRemoveItem), 1); S.compose.clientId = A.uuid(); composeRows(); }
   });
   document.addEventListener('submit', event => { if (event.target.id === 'workOrderReportForm') submitReport(event); });
   const render = A.render;
