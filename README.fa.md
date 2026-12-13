@@ -57,6 +57,20 @@ Get-FileHash .\Architects-To-Do-List-Setup-1.8.5-updated-x64.exe -Algorithm SHA2
 
 ---
 
+## نمای محیط برنامه
+
+![داشبورد نمای کلی دفتر معماری](docs/screenshots/02-dashboard.png)
+
+| صفحه ورود پویا با پویانمایی معماری | خلاصه پروژه، برنامه زمان‌بندی و حساب‌های کارفرما |
+|---|---|
+| ![صفحه ورود](docs/screenshots/01-login.png) | ![جزئیات پروژه](docs/screenshots/03-project-details.png) |
+
+| گفت‌وگوی زنده (`SSE`)، ارسال فایل و پیام صوتی | مدیریت و پاکسازی فایل‌های گفت‌وگو (ویژه مدیر) |
+|---|---|
+| ![محیط گفت‌وگوی همکاران](docs/screenshots/04-chat-workspace.png) | ![پنل مدیریت فایل‌های گفت‌وگو در تنظیمات](docs/screenshots/05-chat-files-settings.png) |
+
+---
+
 ## معماری کلی سیستم
 
 ```mermaid

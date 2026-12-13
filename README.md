@@ -57,6 +57,20 @@ Get-FileHash .\Architects-To-Do-List-Setup-1.8.5-updated-x64.exe -Algorithm SHA2
 
 ---
 
+## Interface Preview
+
+![Office Overview Dashboard](docs/screenshots/02-dashboard.png)
+
+| Sign-In Studio (Animated Canvas) | Project Controls & Financials |
+|---|---|
+| ![Sign-In Studio](docs/screenshots/01-login.png) | ![Project Overview & Schedule](docs/screenshots/03-project-details.png) |
+
+| Real-Time Colleague Chat (`SSE`) & Voice Notes | Owner Chat Files Inspector & Storage Purge |
+|---|---|
+| ![Live Colleague Chat](docs/screenshots/04-chat-workspace.png) | ![Admin Stored Chat Files Manager](docs/screenshots/05-chat-files-settings.png) |
+
+---
+
 ## Architecture Overview
 
 ```mermaid
